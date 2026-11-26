@@ -11,3 +11,12 @@ src/public/uploads/*
 !src/public/uploads/.gitkeep
 dist/
 .coverage/
+scripts/.rupee-test-state.json
+
+# Full-resolution backup exports kept beside the optimised art that ships.
+# ~71MB, deliberately never committed. They were also blocking deploy.sh,
+# whose pre-flight refuses to run while `git status --porcelain` is non-empty
+# -- and that check is worth keeping strict, so the backups are named here
+# rather than loosening it to ignore untracked files.
+*(extra).png
+src/public/img/banners/home-scroll/

@@ -22,7 +22,7 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 # HARDCODED TARGETS — edit ONLY this block. Never use env vars.
 # ---------------------------------------------------------------------------
-HOST="REPLACE_WITH_SHIORRA_VPS_IP"      # the IP of YOUR new Shiōrra VPS (NOT 147.93.107.46)
+HOST="168.231.120.40"                   # Shiōrra VPS, confirmed by owner 2026-11-26 (NOT 147.93.107.46)
 SSH_USER="deploy"                        # the unix user on the VPS that owns /opt/shiorra
 SSH_KEY=""                               # path to ssh key (e.g. ~/.ssh/shiorra_deploy); leave "" to use default
 APP_PATH="/opt/shiorra"                  # path on VPS — distinct from CRM's /opt/crm
@@ -30,7 +30,10 @@ APP_SUBDIR="app"                         # Node project lives at $APP_PATH/$APP_
 PM2_NAME="shiorra-app"                   # PM2 process name — distinct from CRM's "crm"
 REPO_URL="https://github.com/tech976/Shiorra-.git"  # this repo (NOT tech976/CRM-)
 BRANCH="main"
-REMOTE_NAME="tech976"                    # which `git remote -v` to push to
+REMOTE_NAME="origin"                     # which `git remote -v` to push to.
+                                         # Was "tech976", which is not a remote in this
+                                         # clone -- step 1 died with "does not appear to
+                                         # be a git repository". origin is tech976/Shiorra-.
 
 # ---------------------------------------------------------------------------
 # SAFETY GUARD — abort if any target matches the CRM project.
@@ -103,10 +106,13 @@ echo "════════════════════════�
 
 if [[ $DRY_RUN -eq 0 ]]; then
   read -r -p "Continue with LIVE deploy? [y/N] " confirm
-  if [[ "${confirm,,}" != "y" && "${confirm,,}" != "yes" ]]; then
-    echo "Aborted."
-    exit 0
-  fi
+  # macOS ships bash 3.2, which has no ${var,,} lower-casing. That expansion
+  # aborted the deploy with "bad substitution" right at this prompt, so the
+  # comparison is spelled out instead of folding case.
+  case "$confirm" in
+    y|Y|yes|YES|Yes) ;;
+    *) echo "Aborted."; exit 0 ;;
+  esac
 fi
 
 # ---------------------------------------------------------------------------
