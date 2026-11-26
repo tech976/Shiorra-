@@ -81,10 +81,18 @@ async function captureOrder({ razorpayOrderId, paymentId, signature }) {
     // orders oversold indefinitely. COD still decrements at order creation.
     for (const it of order.items) {
       if (!it.productId) continue;
-      await tx.product.update({
+      const after = await tx.product.update({
         where: { id: it.productId },
         data: { stock: { decrement: it.quantity } },
       });
+      // Deliberately NOT a failure. createOrder refuses insufficient stock
+      // before any payment starts, so reaching here means two buyers took the
+      // last units at once. The money is already captured, and refusing the
+      // order would be worse than owing one parcel -- so shout instead, loudly
+      // enough that it gets restocked or refunded by hand.
+      if (after.stock < 0) {
+        console.error(`[stock] OVERSOLD ${after.slug}: stock is ${after.stock} after order ${order.orderNumber}. Restock or refund.`);
+      }
     }
     return { captured: true, order };
   });
@@ -227,6 +235,14 @@ exports.placeCod = async (req, res, next) => {
       req.flash('error', 'Your cart is empty.');
       return res.redirect('/cart');
     }
+    // AUTHORITATIVE stock check. The cart clamps quantities as you shop, but
+    // this is the moment we commit to shipping, and it is the only layer a
+    // direct POST (which never touched the cart UI) has to pass.
+    const shortfall = cartController.stockProblems(items);
+    if (shortfall.length) {
+      req.flash('error', cartController.stockMessage(shortfall));
+      return res.redirect('/cart');
+    }
     const parsed = addressSchema.safeParse(req.body.address || req.body);
     if (!parsed.success) {
       req.flash('error', 'Please complete the shipping address.');
@@ -309,6 +325,14 @@ exports.createOrder = async (req, res, next) => {
   try {
     const items = await cartController.loadCart(req);
     if (!items.length) return res.status(400).json({ error: 'Cart is empty.' });
+
+    // AUTHORITATIVE stock check. The cart clamps quantities as you shop, but
+    // this is the moment we commit to shipping, and it is the only layer a
+    // direct POST (which never touched the cart UI) has to pass.
+    const shortfall = cartController.stockProblems(items);
+    if (shortfall.length) {
+      return res.status(409).json({ error: cartController.stockMessage(shortfall) });
+    }
 
     const parsed = addressSchema.safeParse(req.body.address || {});
     if (!parsed.success) {
@@ -463,6 +487,14 @@ exports.createMagicOrder = async (req, res, next) => {
     }
     const items = await cartController.loadCart(req);
     if (!items.length) return res.status(400).json({ error: 'Cart is empty.' });
+
+    // AUTHORITATIVE stock check. The cart clamps quantities as you shop, but
+    // this is the moment we commit to shipping, and it is the only layer a
+    // direct POST (which never touched the cart UI) has to pass.
+    const shortfall = cartController.stockProblems(items);
+    if (shortfall.length) {
+      return res.status(409).json({ error: cartController.stockMessage(shortfall) });
+    }
 
     const rzp = getRazorpay();
     if (!rzp) return res.status(500).json({ error: 'Payment gateway not configured.' });

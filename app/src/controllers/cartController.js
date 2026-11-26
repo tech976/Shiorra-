@@ -34,6 +34,40 @@ async function loadCart(req) {
     }));
 }
 
+// ---- Stock guard ------------------------------------------------------
+// The cart used to accept any quantity up to 99 regardless of what was on
+// hand, and both order paths then decremented blindly. Ordering 7 units of a
+// product with 2 in stock produced a CONFIRMED order and a stock level of -5:
+// money taken (or COD promised) for something that cannot ship.
+//
+// Two layers, because they fail differently. The cart clamps so the customer
+// sees the real limit while they shop; order creation re-checks against the
+// live figure, which is the only number that actually commits us -- and which
+// also closes a direct POST to /checkout/cod that never touched the cart UI.
+const MAX_LINE_QTY = 99;
+
+const availableFor = (product) => Math.max(0, Number(product && product.stock) || 0);
+
+// Target quantity for one line, honouring both the per-line cap and real stock.
+const clampQty = (product, desired) =>
+  Math.min(MAX_LINE_QTY, availableFor(product), Math.max(0, desired));
+
+// Every cart line that cannot be filled from current stock.
+function stockProblems(items) {
+  return items
+    .filter((it) => it.quantity > availableFor(it.product))
+    .map((it) => ({ name: it.product.name, wanted: it.quantity, available: availableFor(it.product) }));
+}
+
+// One sentence the customer can act on.
+function stockMessage(problems) {
+  return problems
+    .map((p) => (p.available === 0
+      ? `${p.name} is out of stock.`
+      : `Only ${p.available} \u00d7 ${p.name} left in stock (you asked for ${p.wanted}).`))
+    .join(' ');
+}
+
 function computeDiscount(coupon, subtotal) {
   if (!coupon || !coupon.active) return 0;
   if (coupon.expiresAt && new Date(coupon.expiresAt) < new Date()) return 0;
@@ -117,6 +151,9 @@ exports.summarise = summarise;
 exports.resolveSessionCoupon = resolveSessionCoupon;
 exports.computeDiscount = computeDiscount;
 exports.shippingFor = shippingFor;
+exports.stockProblems = stockProblems;
+exports.stockMessage = stockMessage;
+exports.availableFor = availableFor;
 exports.FREE_SHIP_THRESHOLD = FREE_SHIP_THRESHOLD;
 
 // ---- Mini-cart (slide-out drawer) JSON API ---------------------------------
@@ -205,23 +242,53 @@ exports.add = async (req, res, next) => {
       return res.status(404).json({ error: 'Product not found' });
     }
 
+    // Refuse outright when there is nothing to sell, rather than parking an
+    // unfillable line in the cart for the customer to discover at checkout.
+    if (availableFor(product) < 1) {
+      if (wantsCartJson(req)) {
+        return res.status(409).json({ error: `${product.name} is out of stock.` });
+      }
+      req.flash('error', `${product.name} is out of stock.`);
+      return res.redirect('/cart');
+    }
+
+    // Work out the absolute target quantity rather than blind-incrementing:
+    // an increment cannot be clamped, so repeated adds walked past stock.
+    let wanted = qty;
+    let target = qty;
     if (req.user) {
+      const existing = await prisma.cartItem.findUnique({
+        where: { userId_productId: { userId: req.user.id, productId } },
+        select: { quantity: true },
+      });
+      wanted = (existing ? existing.quantity : 0) + qty;
+      target = clampQty(product, wanted);
       await prisma.cartItem.upsert({
         where: { userId_productId: { userId: req.user.id, productId } },
-        update: { quantity: { increment: qty } },
-        create: { userId: req.user.id, productId, quantity: qty },
+        update: { quantity: target },
+        create: { userId: req.user.id, productId, quantity: target },
       });
     } else {
       req.session.guestCart = req.session.guestCart || [];
       const existing = req.session.guestCart.find((g) => g.productId === productId);
-      if (existing) existing.quantity = Math.min(99, existing.quantity + qty);
-      else req.session.guestCart.push({ productId, quantity: qty });
+      wanted = (existing ? existing.quantity : 0) + qty;
+      target = clampQty(product, wanted);
+      if (existing) existing.quantity = target;
+      else req.session.guestCart.push({ productId, quantity: target });
     }
 
     if (wantsCartJson(req)) {
-      return res.json(await cartPayload(req));
+      const payload = await cartPayload(req);
+      if (target < wanted) {
+        payload.notice = `Only ${target} \u00d7 ${product.name} in stock \u2014 your cart was set to ${target}.`;
+      }
+      return res.json(payload);
     }
-    req.flash('success', `${product.name} added to cart.`);
+    if (target < wanted) {
+      req.flash('info', `Only ${target} \u00d7 ${product.name} in stock \u2014 your cart was set to ${target}.`);
+    } else {
+      req.flash('success', `${product.name} added to cart.`);
+    }
     const ref = req.get('Referer') || '';
     const host = req.get('Host') || '';
     const sameHost = ref && new URL(ref, `http://${host}`).host === host;
@@ -243,11 +310,20 @@ exports.buyNow = async (req, res, next) => {
       req.flash('error', 'Product not found.');
       return res.redirect('/shop');
     }
+    if (availableFor(product) < 1) {
+      req.flash('error', `${product.name} is out of stock.`);
+      return res.redirect('/cart');
+    }
     if (req.user) {
+      const existing = await prisma.cartItem.findUnique({
+        where: { userId_productId: { userId: req.user.id, productId } },
+        select: { quantity: true },
+      });
+      const target = clampQty(product, (existing ? existing.quantity : 0) + qty);
       await prisma.cartItem.upsert({
         where: { userId_productId: { userId: req.user.id, productId } },
-        update: { quantity: { increment: qty } },
-        create: { userId: req.user.id, productId, quantity: qty },
+        update: { quantity: target },
+        create: { userId: req.user.id, productId, quantity: target },
       });
       return res.redirect('/checkout');
     }
@@ -255,8 +331,9 @@ exports.buyNow = async (req, res, next) => {
     // Guest checkout is supported, so we no longer bounce them to /login.
     req.session.guestCart = req.session.guestCart || [];
     const existing = req.session.guestCart.find((g) => g.productId === productId);
-    if (existing) existing.quantity = Math.min(99, existing.quantity + qty);
-    else req.session.guestCart.push({ productId, quantity: qty });
+    const target = clampQty(product, (existing ? existing.quantity : 0) + qty);
+    if (existing) existing.quantity = target;
+    else req.session.guestCart.push({ productId, quantity: target });
     res.redirect('/checkout');
   } catch (err) { next(err); }
 };
@@ -264,7 +341,22 @@ exports.buyNow = async (req, res, next) => {
 exports.update = async (req, res, next) => {
   try {
     const { productId } = req.params;
-    const qty = Math.max(0, Math.min(99, parseInt(req.body.quantity, 10) || 0));
+    let qty = Math.max(0, Math.min(99, parseInt(req.body.quantity, 10) || 0));
+    // Typing a quantity straight into the cart bypassed add()'s clamp, so the
+    // live figure is re-applied here too.
+    if (qty > 0) {
+      const product = await prisma.product.findUnique({
+        where: { id: productId },
+        select: { name: true, stock: true },
+      });
+      if (product) {
+        const target = clampQty(product, qty);
+        if (target < qty) {
+          req.flash('info', `Only ${target} \u00d7 ${product.name} in stock \u2014 quantity set to ${target}.`);
+          qty = target;
+        }
+      }
+    }
     if (req.user) {
       if (qty === 0) {
         await prisma.cartItem.deleteMany({ where: { userId: req.user.id, productId } });
