@@ -172,8 +172,16 @@ ${MIGRATE_CMD}
 # is how production ended up still serving the retired sku-* placeholders
 # long after the current art was committed. sync-images is idempotent and
 # touches ONLY ProductImage (never stock, never prices), so it is safe to
-# run on every deploy. Deliberately NOT `npm run seed`, which would reset
+# run on every deploy. Deliberately NOT \`npm run seed\`, which would reset
 # stock to catalogue defaults and wipe real inventory.
+#
+# Those backticks are escaped on purpose. This heredoc is unquoted so that
+# \${APP_PATH} and friends interpolate, which means a bare backtick is command
+# substitution evaluated HERE, on the operator's machine, while the script is
+# merely being assembled. Unescaped, this comment ran \`npm run seed\` locally
+# on every invocation -- it only ever failed because deploy.sh is run from the
+# repo root, where there is no package.json. From app/ it would have reset
+# stock to catalogue defaults: precisely the accident the comment warns about.
 echo "▸ npm run sync:images …"
 npm run sync:images
 
