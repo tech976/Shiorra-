@@ -95,17 +95,7 @@
   .fq-help-card p{font-size:13.5px;color:#bbb;margin:0;line-height:1.5;max-width:none}
 
   /* Footer */
-  .ed-footer{background:var(--charcoal);color:#ddd;padding:56px 0 24px;border-top:1px solid rgba(255,255,255,.08)}
-  .ed-footer__cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px;margin-bottom:32px}
-  @media(max-width:880px){.ed-footer__cols{grid-template-columns:1fr 1fr}}
-  .ed-footer__brand img{height:32px;margin-bottom:12px}
-  .ed-footer__brand p{color:#999;font-size:.88rem;max-width:32ch}
-  .ed-footer__col h5{color:#fff;font-size:.74rem;margin-bottom:12px;letter-spacing:.08em;text-transform:uppercase}
-  .ed-footer__col ul{list-style:none}
-  .ed-footer__col li{margin-bottom:8px}
-  .ed-footer__col a{color:#aaa;font-size:.88rem}
-  .ed-footer__col a:hover{color:var(--honey)}
-  .ed-footer__bar{display:flex;justify-content:space-between;padding-top:24px;border-top:1px solid rgba(255,255,255,.08);color:#8E8E8E;font-size:.82rem;flex-wrap:wrap;gap:8px}
+  /* .ed-footer styles removed with the markup they styled. */
 </style>
 </head>
 <body>
@@ -244,39 +234,10 @@
 </section>
 
 <!-- FOOTER -->
-<footer class="ed-footer">
-  <div class="wrap">
-    <div class="ed-footer__cols">
-      <div class="ed-footer__brand">
-        <img src="/img/logo/logo-green.png" alt="Shiōrra">
-        <p>Shiōrra is a science-backed holistic wellness brand delivering effective nutrition for lasting everyday health support.</p>
-      </div>
-      <div class="ed-footer__col"><h5>Shop</h5><ul>
-        <li><a href="/product/advanced-iron">Advanced Iron+</a></li>
-        <!-- GINGER+ TEMPORARILY DOWN — restore this link when the product is live again.
-        <li><a href="/product/advanced-ginger">Advanced Ginger+</a></li>
-        -->
-        <li><a href="/product/advanced-energyone">EnergyOne+</a></li>
-        <li><a href="/product/joint-max">Joint Max</a></li>
-      </ul></div>
-      <div class="ed-footer__col"><h5>Brand</h5><ul>
-        <li><a href="/about">About</a></li>
-        <li><a href="/reviews">Reviews</a></li>
-        <li><a href="/faq">FAQ</a></li>
-      </ul></div>
-      <div class="ed-footer__col"><h5>Support</h5><ul>
-        <li><a href="mailto:hello@shiorra.com">hello@shiorra.com</a></li>
-        <li><a href="#chap-shipping">Shipping &amp; returns</a></li>
-        <li><a href="#">Privacy &amp; terms</a></li>
-      </ul></div>
-    </div>
-    <div class="ed-footer__bar">
-      <span>&copy; <span id="year"></span> Shiōrra™ · A trademark of K.C. Laboratories</span>
-      <span>Made in India</span>
-      <a class="made-by" href="https://digiveritaz.com" target="_blank" rel="noopener noreferrer">Made by <img src="/img/logo/digiveritaz.png" alt="" width="17" height="17" loading="lazy"><b>DigiVeritaz</b></a>
-    </div>
-  </div>
-</footer>
+<%# One footer for the whole site -- see partials/footer-home.ejs. The
+    hand-rolled copy that used to sit here had its own class names, its own
+    column set and its own broken links. %>
+<%- include('../partials/footer-home') %>
 
 <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
 <script src="/js/lenis-init.js"></script>

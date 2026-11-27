@@ -1,3 +1,19 @@
+<%# ============================================================
+    NOT IN USE. Nothing includes this file.
+
+    The site renders ONE footer, partials/footer-home.ejs, on every page.
+    This was the second footer -- it sat on layouts/main.ejs, so the
+    storefront pages showed it while the homepage and the product pages
+    showed a different one. That inconsistency is the whole reason it was
+    retired, so do NOT include this again: edit footer-home.ejs instead.
+
+    Kept rather than deleted because it holds two designs that footer-home
+    does not have and that may be wanted later: the newsletter signup band
+    and the payment-method chips. Note the newsletter form is a stub --
+    POST /newsletter/subscribe flashes a thank-you and stores nothing, so it
+    told every subscriber they were signed up when they were not. Wire it to
+    a real list before reviving it.
+    ============================================================ %>
 <style>
   /* ============================================================
      Site footer — Allbirds-style premium e-commerce footer

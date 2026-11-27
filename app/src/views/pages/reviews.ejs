@@ -271,27 +271,10 @@
     </section>
 
     <!-- ============== FOOTER ============== -->
-    <footer class="site-footer">
-        <div class="container">
-            <div class="footer__top">
-                <div class="footer__brand">
-                    <img src="/img/logo/logo-green.png" alt="Shiōrra">
-                    <p>Shiōrra is a science-backed holistic wellness brand delivering effective nutrition for lasting everyday health support.</p>
-                    <div class="footer__social">
-                        <a href="#" aria-label="Instagram"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37Z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></a>
-                    </div>
-                </div>
-                <div class="footer__col"><h5>Shop</h5><ul><li><a href="/product/advanced-iron">Advanced Iron+</a></li><li><a href="/product/advanced-iron#composition">Ingredients</a></li></ul></div>
-                <div class="footer__col"><h5>Brand</h5><ul><li><a href="/about">Founders</a></li><li><a href="/reviews">Reviews</a></li></ul></div>
-                <div class="footer__col"><h5>Support</h5><ul><li><a href="/faq">FAQ</a></li></ul></div>
-            </div>
-            <div class="footer__bottom">
-                <span>© <span id="year"></span> Shiōrra™ · A trademark of K.C. Laboratories · Made in India</span>
-                <span><a href="#">Privacy</a> · <a href="#">Terms</a></span>
-                <a class="made-by" href="https://digiveritaz.com" target="_blank" rel="noopener noreferrer">Made by <img src="/img/logo/digiveritaz.png" alt="" width="17" height="17" loading="lazy"><b>DigiVeritaz</b></a>
-            </div>
-        </div>
-    </footer>
+<%# One footer for the whole site -- see partials/footer-home.ejs. The
+    hand-rolled copy that used to sit here had its own class names, its own
+    column set and its own broken links. %>
+<%- include('../partials/footer-home') %>
 
 
     <!-- Lenis smooth-scroll -->

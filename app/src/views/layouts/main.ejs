@@ -22,7 +22,10 @@
         <%- body %>
     </main>
 
-    <%- include('../partials/footer') %>
+    <%# One footer for the whole site. This used to pull partials/footer.ejs,
+        a different footer from the one the homepage and product pages show.
+        See partials/footer-home.ejs. %>
+    <%- include('../partials/footer-home') %>
 
     <%- include('../partials/cart-drawer') %>
 
