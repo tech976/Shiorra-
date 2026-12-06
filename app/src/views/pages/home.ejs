@@ -495,8 +495,8 @@
         /* PRE-LOAD PLACEHOLDER ONLY — the script below re-reads the file's
            real dimensions and sets aspect-ratio from them, so swapping the
            artwork never needs a CSS edit. Keep this close to the current file
-           (1983x793) purely to avoid a first-paint jump. */
-        aspect-ratio:1983 / 793;
+           (1546x672) purely to avoid a first-paint jump. */
+        aspect-ratio:1546 / 672;
         /* No min-height: it only ever bound on narrow screens, and there it
            forced a 2.5:1 photo into a ~1.5:1 box, so cover sliced the packs
            off both edges. Below 720px the band is simply as tall as the
@@ -555,7 +555,7 @@
       %>
       <div class="bband__bg">
         <img id="bbandImg"
-             src="/img/banners/home-scroll.png"
+             src="/img/banners/home-scroll.png?v=2"
              data-fallback="/img/banners/banner-1.png"
              alt="" aria-hidden="true">
       </div>
