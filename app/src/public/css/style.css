@@ -288,7 +288,7 @@ p { margin: 0; text-wrap: pretty; line-height: 1.5; }
     row-gap: 16px;
     align-items: center;
 }
-.trust-row__inner > .trust-item { grid-column: span 3; }    /* 4 items × 3 cols */
+.trust-row__inner > .trust-item { grid-column: span 4; }    /* 3 items × 4 cols */
 .trust-item {
     display: flex;
     align-items: center;
@@ -315,6 +315,8 @@ p { margin: 0; text-wrap: pretty; line-height: 1.5; }
 }
 @media (max-width: 760px) {
     .trust-row__inner > .trust-item { grid-column: span 6; }
+    /* odd one out takes the full row instead of sitting half-width */
+    .trust-row__inner > .trust-item:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; }
 }
 
 /* Press logos band — "As recommended by" */

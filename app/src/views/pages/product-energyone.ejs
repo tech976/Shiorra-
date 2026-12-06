@@ -66,6 +66,8 @@
   .marquee-item{display:inline-flex;align-items:center;gap:8px}
   .marquee-item svg{width:14px;height:14px;color:var(--honey)}
   .marquee-item .accent{color:var(--honey)}
+  /* one line left in the bar: centre it and hold it still */
+  .marquee--static .marquee-track{animation:none;margin:0 auto}
   @keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 
   /* ---------- Trust microbar ---------- */
@@ -911,16 +913,8 @@
      inside an already-sticky parent, so it is neutralised below. -->
 <div class="topbar" id="topbar">
 <!-- MARQUEE -->
-<div class="marquee">
+<div class="marquee marquee--static">
   <div class="marquee-track">
-    <span class="marquee-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13h13l-1.5 4h-7L4 7H1V5h4l3.6 8h6.4l1.4-4H5z"/></svg> FREE shipping on orders over <span class="accent">₹999</span></span>
-    <span class="marquee-item">30-day money-back guarantee</span>
-    <span class="marquee-item">Made in India</span>
-    <span class="marquee-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13h13l-1.5 4h-7L4 7H1V5h4l3.6 8h6.4l1.4-4H5z"/></svg> FREE shipping on orders over <span class="accent">₹999</span></span>
-    <span class="marquee-item">30-day money-back guarantee</span>
-    <span class="marquee-item">Made in India</span>
-    <span class="marquee-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13h13l-1.5 4h-7L4 7H1V5h4l3.6 8h6.4l1.4-4H5z"/></svg> FREE shipping on orders over <span class="accent">₹999</span></span>
-    <span class="marquee-item">30-day money-back guarantee</span>
     <span class="marquee-item">Made in India</span>
   </div>
 </div>
@@ -1104,7 +1098,7 @@
           </ul>
 
 
-          <p class="pi-footnote">Free shipping on all orders · 30-day money-back guarantee</p>
+          <p class="pi-footnote">Free shipping on all orders</p>
         </div>
       </div>
     </div>

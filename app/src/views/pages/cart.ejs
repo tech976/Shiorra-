@@ -504,7 +504,7 @@
               <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3M7 4 3 8l4 4"/></svg>
               Continue shopping
             </a>
-            <span style="color:var(--sh-mute); font-size:13px;">Free delivery on orders above ₹999</span>
+            <span style="color:var(--sh-mute); font-size:13px;">Free delivery on all orders</span>
           </div>
         </div>
 
@@ -550,7 +550,7 @@
               <strong><%= totals.shippingInPaise === 0 ? 'Free' : formatINR(totals.shippingInPaise) %></strong>
             </div>
             <% var freeShipGap = 99900 - totals.subtotalInPaise; %>
-            <% if (freeShipGap > 0) { %>
+            <% if (totals.shippingInPaise > 0 && freeShipGap > 0) { %>
               <div class="free-ship-nudge">
                 Add <strong><%= formatINR(freeShipGap) %></strong> more for <strong>free shipping</strong>
                 <span class="free-ship-bar"><span style="width:<%= Math.min(100, Math.round(totals.subtotalInPaise / 999)) %>%"></span></span>
@@ -581,10 +581,6 @@
               <div class="row">
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h9l2 3v3h-2"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><path d="M3 5v7h1"/></svg>
                 Fast pan-India delivery · ships in 24h
-              </div>
-              <div class="row">
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a5 5 0 0 1 9-3"/><path d="M12 3v3h-3"/><path d="M13 8a5 5 0 0 1-9 3"/><path d="M4 13v-3h3"/></svg>
-                30-day money-back guarantee · no questions asked
               </div>
             </div>
           </div>
