@@ -89,7 +89,7 @@
   .story-copy h2 em{font-style:italic;color:var(--honey);font-weight:500}
   @media(max-width:680px){.story-copy h2{font-size:32px}}
   .story-copy p{font-size:16px;color:var(--ink-soft);line-height:1.7;margin-bottom:14px}
-  /* Founders' story — photo + name card on the left, the story on the right.
+  /* Founders' story — photo on the left, the story on the right.
      On desktop the left column sticks while the (long) story scrolls past. */
   .fstory-grid{display:grid;grid-template-columns:5fr 7fr;gap:56px;align-items:start}
   .fstory-side{position:sticky;top:110px;display:flex;flex-direction:column;gap:22px}
@@ -100,16 +100,10 @@
   .fstory-mission{font-weight:600;color:var(--charcoal)!important;background:var(--honey-soft);border-radius:14px;padding:18px 20px;margin-top:22px}
   @media(max-width:880px){
     .fstory-grid{grid-template-columns:1fr;gap:32px}
-    /* phones: photo, then the story, then the name card — the card must not interrupt the story */
-    .fstory-side{display:contents}
-    .fstory-photo{order:0}.story-copy{order:1}.fstory-side .story-quote{order:2}
+    .fstory-side{position:static}
     .fstory-photo{max-width:460px;margin:0 auto;width:100%}
   }
   @media(max-width:680px){.fstory-belief{font-size:18px}}
-  .story-quote{background:#fff;border:1px solid var(--line);border-left:4px solid var(--honey);padding:28px;border-radius:14px;box-shadow:0 8px 24px rgba(40,40,40,.06)}
-  .story-quote .kanji{font-family:'Noto Serif',serif;font-size:clamp(44px,9vw,80px);line-height:1;color:var(--honey-deep);margin-bottom:14px}
-  .story-quote .word{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-bottom:8px}
-  .story-quote p{font-size:15.5px;color:var(--muted);line-height:1.6;font-style:italic}
 
   /* Manifesto */
   .manifesto{background:var(--charcoal);color:#fff;padding:80px 0;text-align:center}
@@ -198,11 +192,6 @@
                alt="Shiōrra co-founders Ishita Patel and Dr. Shivangi Patel, smiling together outdoors">
           <figcaption>Ishita Patel &amp; Dr. Shivangi Patel · Co-founders</figcaption>
         </figure>
-        <div class="story-quote">
-          <div class="kanji">栞</div>
-          <div class="word">Shiori — a guide</div>
-          <p>"Shiori" is the Japanese word for a bookmark — a quiet companion that holds your place and helps you find your way back. That's the kind of brand we wanted to build.</p>
-        </div>
       </div>
       <div class="story-copy">
         <span class="s-eyebrow">Our story</span>
