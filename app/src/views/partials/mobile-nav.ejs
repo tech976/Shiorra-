@@ -8,13 +8,10 @@
   (#navToggle); this partial supplies the drawer that button opens, and
   /js/mobile-nav.js wires it. Include it once per page, just before </body>.
 
-  Needs only res.locals (currentPath, currentUser, cartCount), which every
-  storefront render already has.
+  Needs only res.locals.currentPath, which every storefront render has.
 %>
 <%
   var _p = (typeof currentPath === 'string') ? currentPath : '';
-  var _user = (typeof currentUser !== 'undefined') ? currentUser : null;
-  var _cart = (typeof cartCount === 'number') ? cartCount : 0;
   var _links = [
     { href: '/',        label: 'Home',          on: _p === '/' },
     { href: '/shop',    label: 'Shop Products', on: _p.indexOf('/shop') === 0 || _p.indexOf('/product/') === 0 },
@@ -98,37 +95,6 @@
     .mnav__pname { font-size: 15px; font-weight: 600; line-height: 1.2; }
     .mnav__ptag { display: block; font-size: 12.5px; font-weight: 400; color: #6B6F73; margin-top: 2px; }
 
-    .mnav__quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .mnav__quick a, .mnav__quick button {
-      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-      min-height: 74px; padding: 10px 6px; border-radius: 14px; background: #F6F8F8; border: 0;
-      font: 600 12.5px/1.2 "Inter", "Helvetica Neue", Arial, sans-serif; color: #282828; text-decoration: none; text-align: center; cursor: pointer;
-      transition: background .2s, color .2s;
-    }
-    .mnav__quick a:hover, .mnav__quick a:focus-visible { background: #E6F5F4; color: #23867F; }
-    .mnav__quick svg { width: 21px; height: 21px; }
-    .mnav__badge {
-      position: absolute; top: 8px; right: calc(50% - 22px); min-width: 18px; height: 18px; padding: 0 5px;
-      border-radius: 9px; background: #3DBDB6; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px;
-    }
-
-    .mnav__foot { flex: none; padding: 14px 22px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid #EEF0F1; background: #fff; }
-    .mnav__cta {
-      display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px;
-      border-radius: 999px; background: #282828; color: #fff; text-decoration: none;
-      font: 700 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase;
-      transition: background .2s;
-    }
-    .mnav__cta:hover, .mnav__cta:focus-visible { background: #23867F; }
-    .mnav__cta svg { width: 16px; height: 16px; }
-    .mnav__help { margin: 12px 0 0; text-align: center; font-size: 12.5px; color: #6B6F73; }
-    .mnav__help a { color: #23867F; font-weight: 600; text-decoration: none; }
-    .mnav__account { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; font-size: 13px; color: #6B6F73; }
-    .mnav__account form { margin: 0; }
-    .mnav__account button, .mnav__account a {
-      background: none; border: 0; padding: 6px 0; font: 600 13px/1.2 "Inter", Arial, sans-serif; color: #23867F; cursor: pointer; text-decoration: none;
-    }
-
     /* Hamburger: rounded bars, and it reads as "active" while the menu is open. */
     .nav__toggle span { border-radius: 2px; transition: background .2s; }
     .nav__toggle[aria-expanded="true"] span { background: #23867F; }
@@ -166,41 +132,8 @@
       <% }); %>
     </ul>
 
-    <p class="mnav__label">Quick links</p>
-    <div class="mnav__quick">
-      <a href="/cart">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
-        Cart<% if (_cart > 0) { %><span class="mnav__badge" aria-label="<%= _cart %> items"><%= _cart %></span><% } %>
-      </a>
-      <a href="<%= _user ? '/account' : '/login' %>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <%= _user ? 'My account' : 'Log in' %>
-      </a>
-      <a href="/track">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-        Track order
-      </a>
-    </div>
-
-    <div class="mnav__account">
-      <% if (_user) { %>
-        <span>Signed in<% if (_user.name) { %> as <strong><%= String(_user.name).split(' ')[0] %></strong><% } %></span>
-        <span>
-          <% if (_user.role === 'ADMIN') { %><a href="/admin">Admin</a> · <% } %>
-          <form action="/logout" method="post" style="display:inline"><button type="submit">Log out</button></form>
-        </span>
-      <% } else { %>
-        <span>New to Shiōrra?</span>
-        <a href="/register">Create an account</a>
-      <% } %>
-    </div>
   </div>
 
-  <div class="mnav__foot">
-    <a href="/shop" class="mnav__cta">Shop now
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-    <p class="mnav__help">Need help? <a href="/contact">Contact us</a> · <a href="mailto:hello@shiorra.com">hello@shiorra.com</a></p>
-  </div>
 </aside>
 <%# Deliberately NOT defer: deferred scripts queue behind the pages' deferred
     CDN scripts (GSAP from unpkg), so a slow CDN left the menu dead. The

@@ -11,27 +11,35 @@
     responsive stacking and the year fill live here so every page that
     includes this gets them without copying anything. %>
 <style>
-  /* Footer — columns stack, tappable links */
+  /* Footer on phones — compact. It used to stack every link in one column
+     with 36px rows and desktop-sized type, which made it ~1,380px tall on a
+     390px phone. Now: brand on top, Shop | Brand side by side, Support full
+     width with its six links in two columns, then a tidy bottom bar. */
   @media (max-width: 720px){
-    .footer__top{grid-template-columns:1fr 1fr!important;gap:28px!important}
+    .site-footer{padding:44px 0 22px}
+    .footer__top{grid-template-columns:1fr 1fr!important;gap:28px 20px!important;padding-bottom:26px;margin-bottom:18px}
     .footer__brand{grid-column:1/-1}
-    /* Tap-target sizing for the footer's TEXT links only. This used to read
-       `.site-footer a`, which also caught the social circles and replaced
-       their display:inline-flex with inline-block — killing the
-       align-items/justify-content that centres the icon and dropping the SVG
-       onto a 36px text baseline instead. That is why the glyphs sat low and
-       left of centre. */
-    .footer__col a,.footer__bottom a{min-height:36px;display:inline-block;line-height:36px}
-    /* Re-assert the circles as centring flex boxes so no later or wider
-       selector can knock the icon off-centre again. */
-    .footer__social a{display:inline-flex;align-items:center;justify-content:center;line-height:1;min-height:0}
-    /* inline SVGs sit on the text baseline by default, which leaves a few px
-       of descender space under the glyph even inside a flex box */
+    .footer__brand img{height:24px;margin-bottom:14px}
+    .footer__brand p{font-size:14.5px;line-height:1.55;margin-bottom:16px;max-width:none}
+    .site-footer .footer__top > .footer__col{grid-column:auto}
+    .site-footer .footer__top > .footer__col:last-child{grid-column:1/-1}
+    .footer__col:last-child ul{grid-template-columns:1fr 1fr;column-gap:20px}
+    .footer__col h5{font-size:11.5px;letter-spacing:.18em;margin-bottom:8px}
+    .footer__col ul{gap:0}
+    /* Text links stay comfortably tappable (34px rows) without the old 36px
+       line-height + 14px gaps. Scoped to column links only: the social
+       circles and the credit below keep their own flex layout. */
+    .footer__col a{font-size:14.5px;display:inline-flex;align-items:center;min-height:34px}
+    /* Social circles: centring flex boxes, icon not sat on a text baseline. */
+    .footer__social{margin-top:4px}
+    .footer__social a{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center}
     .footer__social svg{display:block}
-    .footer__bottom{flex-direction:column;align-items:flex-start;gap:8px;text-align:left}
-  }
-  @media (max-width: 420px){
-    .footer__top{grid-template-columns:1fr!important;gap:24px!important}
+    /* Bottom bar: copyright on its own line, then Privacy · Terms on the left
+       and the DigiVeritaz credit on the right, on one baseline. */
+    .footer__bottom{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px 16px;font-size:12.5px;line-height:1.5;text-align:left}
+    .footer__bottom > span:first-child{grid-column:1/-1}
+    .footer__bottom > span a{display:inline-block;padding:6px 0}
+    .footer__bottom .made-by{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1;padding:6px 0;justify-self:end}
   }
 </style>
     <footer class="site-footer" id="contact">
