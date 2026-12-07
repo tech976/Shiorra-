@@ -85,27 +85,27 @@
 
   /* Story */
   .story-bg{background:#fff}
-  .story-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
-  @media(max-width:880px){.story-grid{grid-template-columns:1fr;gap:28px}}
   .story-copy h2{font-family:'Helvetica Neue',Arial,sans-serif;font-size:42px;font-weight:700;line-height:1.05;letter-spacing:-0.02em;margin-bottom:18px;color:var(--charcoal);text-wrap:balance}
   .story-copy h2 em{font-style:italic;color:var(--honey);font-weight:500}
   @media(max-width:680px){.story-copy h2{font-size:32px}}
   .story-copy p{font-size:16px;color:var(--ink-soft);line-height:1.7;margin-bottom:14px}
-  /* Founders */
-  /* Founders — its own section now, directly under the hero. */
-  .founders-bg{background:var(--surface)}
-  .founders{text-align:center}
-  .founders__title{font-family:'Helvetica Neue',Arial,sans-serif;font-size:30px;font-weight:700;letter-spacing:-0.02em;color:var(--charcoal);margin:8px 0 32px}
-  .founders__title em{font-style:italic;color:var(--honey);font-weight:500}
-  .founders__grid{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;align-items:stretch}
-  .founder{flex:0 1 360px;display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#fff;border:1px solid var(--line-soft);border-radius:20px;padding:32px 28px;transition:transform .25s,box-shadow .25s,border-color .25s}
-  .founder:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(40,40,40,.10);border-color:var(--honey)}
-  .founder__avatar{width:96px;height:96px;border-radius:50%;margin:0 auto 16px;background:var(--honey-soft);color:var(--honey-deep);display:grid;place-items:center;font-family:'Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:30px;letter-spacing:.02em;overflow:hidden;flex-shrink:0}
-  .founder__avatar img{width:100%;height:100%;object-fit:cover;display:block}
-  .founder__name{font-family:'Helvetica Neue',Arial,sans-serif;font-size:18px;font-weight:700;color:var(--ink);margin-bottom:3px}
-  .founder__role{font-size:12.5px;font-weight:600;letter-spacing:.10em;text-transform:uppercase;color:#1E7A73}
-  .founder__bio{font-size:13.5px;color:var(--ink-soft);line-height:1.6;margin-top:14px;text-align:left}
-  @media(max-width:680px){.founders__title{font-size:24px}}
+  /* Founders' story — photo + name card on the left, the story on the right.
+     On desktop the left column sticks while the (long) story scrolls past. */
+  .fstory-grid{display:grid;grid-template-columns:5fr 7fr;gap:56px;align-items:start}
+  .fstory-side{position:sticky;top:110px;display:flex;flex-direction:column;gap:22px}
+  .fstory-photo{margin:0}
+  .fstory-photo img{width:100%;height:auto;aspect-ratio:1600/1582;object-fit:cover;display:block;border-radius:20px;box-shadow:0 16px 40px rgba(40,40,40,.12)}
+  .fstory-photo figcaption{margin-top:12px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#1E7A73;text-align:center}
+  .fstory-belief{font-family:'Helvetica Neue',Arial,sans-serif;font-size:21px;font-weight:600;line-height:1.45;color:var(--charcoal);border-left:4px solid var(--honey);padding:4px 0 4px 18px;margin:6px 0 22px}
+  .fstory-mission{font-weight:600;color:var(--charcoal)!important;background:var(--honey-soft);border-radius:14px;padding:18px 20px;margin-top:22px}
+  @media(max-width:880px){
+    .fstory-grid{grid-template-columns:1fr;gap:32px}
+    /* phones: photo, then the story, then the name card — the card must not interrupt the story */
+    .fstory-side{display:contents}
+    .fstory-photo{order:0}.story-copy{order:1}.fstory-side .story-quote{order:2}
+    .fstory-photo{max-width:460px;margin:0 auto;width:100%}
+  }
+  @media(max-width:680px){.fstory-belief{font-size:18px}}
   .story-quote{background:#fff;border:1px solid var(--line);border-left:4px solid var(--honey);padding:28px;border-radius:14px;box-shadow:0 8px 24px rgba(40,40,40,.06)}
   .story-quote .kanji{font-family:'Noto Serif',serif;font-size:clamp(44px,9vw,80px);line-height:1;color:var(--honey-deep);margin-bottom:14px}
   .story-quote .word{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:800;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-bottom:8px}
@@ -189,43 +189,35 @@
   </div>
 </section>
 
-<section class="s founders-bg">
-  <div class="wrap">
-    <div class="founders">
-      <span class="s-eyebrow">The founders</span>
-      <h3 class="founders__title">The women <em>behind Shiōrra</em>.</h3>
-      <div class="founders__grid">
-        <div class="founder">
-          <div class="founder__avatar" aria-hidden="true">SP</div>
-          <div class="founder__name">Dr. Shivangi Patel</div>
-          <div class="founder__role">Co-founder</div>
-          <p class="founder__bio">A Pharmacology Ph.D. and NIPER Ahmedabad alumna with over seven years of experience in scientific research and evidence-based healthcare. Passionate about making science accessible, she is committed to developing clinically backed, transparent formulations that prioritize quality, efficacy and trust — helping people make informed choices for better health.</p>
-        </div>
-        <div class="founder">
-          <div class="founder__avatar" aria-hidden="true">IP</div>
-          <div class="founder__name">Ishita Patel</div>
-          <div class="founder__role">Co-founder</div>
-          <p class="founder__bio">A NIFT alumna and brand strategist. Her journey with Shiōrra began when she struggled with persistent gut and skin issues that no skincare product or wellness trend seemed to solve. It was only when her sister looked beyond the symptoms and addressed the root cause that she experienced a real difference — and that personal transformation became the foundation of Shiōrra. Today she is driven by a simple belief: lasting wellness starts from within, built on science, transparency and thoughtful solutions, not quick fixes.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
 <section class="s story-bg">
   <div class="wrap">
-    <div class="story-grid">
+    <div class="fstory-grid">
+      <div class="fstory-side">
+        <figure class="fstory-photo">
+          <img src="/img/about/founders.jpg" width="1600" height="1582" loading="lazy"
+               alt="Shiōrra co-founders Ishita Patel and Dr. Shivangi Patel, smiling together outdoors">
+          <figcaption>Ishita Patel &amp; Dr. Shivangi Patel · Co-founders</figcaption>
+        </figure>
+        <div class="story-quote">
+          <div class="kanji">栞</div>
+          <div class="word">Shiori — a guide</div>
+          <p>"Shiori" is the Japanese word for a bookmark — a quiet companion that holds your place and helps you find your way back. That's the kind of brand we wanted to build.</p>
+        </div>
+      </div>
       <div class="story-copy">
         <span class="s-eyebrow">Our story</span>
-        <h2>Built from a <em>real, lived need</em>.</h2>
-        <p>Shiōrra was born when the women who built it couldn't find a clean, science-backed supplement they trusted enough to give to the people they cared about. So they built one — then a second, then a third.</p>
-        <p>Each Shiōrra product is grounded in 30+ years of clinical formulation experience from K.C. Laboratories, and is shaped by what real women told us they needed: gentler, smarter, more honest wellness.</p>
-        <p>We're a small team. Every formula is reviewed personally. Every shipment leaves with care.</p>
-      </div>
-      <div class="story-quote">
-        <div class="kanji">栞</div>
-        <div class="word">Shiori — a guide</div>
-        <p>"Shiori" is the Japanese word for a bookmark — a quiet companion that holds your place and helps you find your way back. That's the kind of brand we wanted to build.</p>
+        <h2>The story behind Shiōrra: <em>two women, one vision</em>.</h2>
+        <p>Shiōrra was born from a simple yet powerful belief:</p>
+        <p class="fstory-belief">“True wellness begins when we address the root cause, not just the symptoms.”</p>
+        <p>For <strong>Ishita Patel</strong>, co-founder of Shiōrra and a NIFT Mumbai alumna and brand strategist, the journey began with her personal struggle with persistent acne and skin concerns. Despite trying different skincare products and wellness trends, she wasn't finding the lasting solution she was looking for.</p>
+        <p>That's when <strong>Dr. Shivangi Patel</strong>, her sister and co-founder, stepped in.</p>
+        <p>With a Ph.D. in Pharmacology, an MS in Pharmacology and Toxicology from NIPER Ahmedabad, and years of experience in scientific research and Medical Affairs, Dr. Shivangi looked beyond the surface. She helped Ishita understand the importance of internal health, nutritional balance, and addressing the underlying factors contributing to her skin concerns.</p>
+        <p>This experience changed the way both sisters looked at wellness.</p>
+        <p>Ishita experienced the difference that a more holistic, root-cause-oriented approach could make, while Dr. Shivangi saw an opportunity to bring scientific knowledge and evidence-based nutrition closer to everyday consumers.</p>
+        <p>Together, they envisioned a wellness brand that would move beyond quick fixes, exaggerated claims, and unnecessary ingredients.</p>
+        <p>And that's how Shiōrra came to life.</p>
+        <p>Today, Shiōrra brings together Ishita's understanding of people, branding, and consumer needs with Shivangi's scientific expertise in pharmacology and formulation development.</p>
+        <p class="fstory-mission">Shiōrra's mission is simple: to create thoughtfully formulated, transparent, and science-backed nutritional solutions that support wellness from within.</p>
       </div>
     </div>
   </div>
