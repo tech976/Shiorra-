@@ -202,4 +202,7 @@
     <p class="mnav__help">Need help? <a href="/contact">Contact us</a> · <a href="mailto:hello@shiorra.com">hello@shiorra.com</a></p>
   </div>
 </aside>
-<script src="/js/mobile-nav.js" defer></script>
+<%# Deliberately NOT defer: deferred scripts queue behind the pages' deferred
+    CDN scripts (GSAP from unpkg), so a slow CDN left the menu dead. The
+    markup it needs is above, so running immediately is safe. %>
+<script src="/js/mobile-nav.js"></script>
