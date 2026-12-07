@@ -11,19 +11,7 @@
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    /* Mobile nav */
-    const nav = $('#primaryNav'), toggle = $('#navToggle');
-    if (toggle && nav) {
-        toggle.addEventListener('click', () => {
-            const open = nav.classList.toggle('is-open');
-            toggle.setAttribute('aria-expanded', String(open));
-        });
-        $$('#navMenu a').forEach(a => a.addEventListener('click', () => {
-            if (a.classList.contains('nav__sub-toggle')) return;
-            nav.classList.remove('is-open');
-            toggle.setAttribute('aria-expanded', 'false');
-        }));
-    }
+    /* Mobile nav: see /js/mobile-nav.js + partials/mobile-nav.ejs (shared by every page). */
 
     /* Shop dropdown
        Mouse users (hover: hover + pointer: fine) get pure CSS :hover —
