@@ -8,7 +8,7 @@
 // so what a plan card promises is exactly what every payment path charges.
 //
 // Set 2026-12-09 from the owner's price list (60 days = 2 packs, 90 days = 3):
-//   Iron+       60d ₹2,660  90d ₹3,780   (₹1,400 a pack)
+//   Iron+       60d ₹2,660  90d ₹3,780   (₹1,410 a pack since 2026-12-09; was ₹1,400)
 //   Joint Max   60d ₹2,565  90d ₹3,645   (₹1,350 a pack)
 //   EnergyOne+  60d ₹2,280  90d ₹3,240   (₹1,200 a pack)
 const BUNDLE_PRICES = {
