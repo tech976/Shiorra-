@@ -14,7 +14,7 @@ module.exports = {
     { q: "Do you accept returns or provide replacements for products?",
       a: "Given the nature of our products, we do not accept returns or replacements once the order is delivered, due to health, safety and hygiene reasons. In cases of wrong product delivery, manufacturing defects, or any other quality-related issue, you can contact us via email (<a href=\"mailto:contact@shiorra.com\">contact@shiorra.com</a>) to discuss possible options and we will provide an appropriate solution." },
     { q: "Do you ship outside India?",
-      a: "Not yet. We're focused on India for now, and international shipping is on the roadmap." }
+      a: "No, we ship only within India." }
   ],
   service: [
     { q: "Who makes Shi\u014drra products?",
