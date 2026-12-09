@@ -49,6 +49,12 @@
   button{font:inherit;cursor:pointer;border:0;background:none}
   .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 
+  /* ---------- Sticky topbar (offer strip + header) ---------- */
+  /* --topbar-h is measured by script at the foot of the page. */
+  .topbar{position:sticky;top:0;z-index:60}
+  .topbar .site-header{position:relative;top:auto;z-index:auto}
+  html{scroll-padding-top:calc(var(--topbar-h, 89px) + 12px)}
+
 
   /* ---------- Trust microbar ---------- */
   .microbar{background:var(--surface);border-bottom:1px solid var(--line);padding:8px 0;font-size:12px;color:var(--ink-soft);font-weight:500}
@@ -88,7 +94,7 @@
      blank white column on the left. */
   .gallery-col{min-width:0}
   .gallery{
-    position:sticky;top:96px;padding-top:8px;display:flex;gap:12px;min-width:0;
+    position:sticky;top:calc(var(--topbar-h, 89px) + 16px);padding-top:8px;display:flex;gap:12px;min-width:0;
     /* stretch (not flex-start): the flex line's height is set by the main
        image, and the rail then stretches to exactly that — which is what
        makes the thumbs line up top AND bottom with the big image. */
@@ -868,6 +874,9 @@
 </head>
 <body>
 
+<!-- OFFER STRIP + HEADER — one sticky unit -->
+<div class="topbar" id="topbar">
+<%- include('../partials/offer-strip') %>
 <!-- HEADER -->
 <header class="site-header" id="siteHeader">
     <div class="container">
@@ -886,6 +895,7 @@
         </nav>
     </div>
 </header>
+</div><!-- /.topbar -->
 
 
 <style>
@@ -1736,6 +1746,20 @@
 <script src="https://unpkg.com/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script src="/js/award.js"></script>
 <script src="/js/main.js"></script>
+<script>
+/* Publish the sticky topbar's real height as --topbar-h (gallery offset,
+   anchor scrolling). Measured, because the offer strip and nav change height
+   with the breakpoint and once web fonts load. */
+(function () {
+  const bar = document.getElementById('topbar');
+  if (!bar) return;
+  const set = () => document.documentElement.style
+    .setProperty('--topbar-h', bar.offsetHeight + 'px');
+  set();
+  addEventListener('resize', set, { passive: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(set);
+})();
+</script>
 <script>
 /* Gallery — click a thumb to swap the main image */
 (function () {

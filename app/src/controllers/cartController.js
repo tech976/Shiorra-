@@ -1,4 +1,5 @@
 const prisma = require('../config/db');
+const { hasPriorOrder, FIRST_ORDER_MESSAGE } = require('../services/firstOrder');
 const { notWithdrawn, isWithdrawn, sellable } = require('../config/withdrawn');
 const bundles = require('../config/bundles');
 
@@ -421,6 +422,15 @@ exports.applyCoupon = async (req, res, next) => {
         `Coupon "${code}" needs a minimum subtotal of ₹${(coupon.minSubtotal / 100).toFixed(0)}.`
       );
       return res.redirect(couponReturn(req));
+    }
+    // First-order coupons: a signed-in repeat customer is told now. Guests are
+    // checked against their email / phone when they place the order.
+    if (coupon.firstOrderOnly && req.user) {
+      const prior = await hasPriorOrder({ userId: req.user.id, email: req.user.email, phone: req.user.phone });
+      if (prior) {
+        req.flash('error', FIRST_ORDER_MESSAGE(coupon.code));
+        return res.redirect(couponReturn(req));
+      }
     }
     req.session.couponCode = coupon.code;
     req.flash('success', `Coupon "${code}" applied.`);

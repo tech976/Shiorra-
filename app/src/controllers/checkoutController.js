@@ -10,6 +10,7 @@ const customerAccount = require('../services/customerAccount');
 const { generateOrderNumber } = require('../utils/orderNumber');
 const mailer = require('../utils/mailer');
 const invoiceLink = require('../utils/invoiceLink');
+const { hasPriorOrder, FIRST_ORDER_MESSAGE } = require('../services/firstOrder');
 
 const addressSchema = z.object({
   fullName: z.string().min(2).max(80),
@@ -190,6 +191,23 @@ async function linkOrderToAccount(orderId) {
 }
 
 // Logged-in carts live in the DB; guest carts live in the session.
+// A first-order-only coupon (FIRST5) on a customer who has ordered before:
+// drop it from the session and return the message to show. Null = fine.
+async function firstOrderBlock(req, coupon, { email, phone } = {}) {
+  if (!coupon || !coupon.firstOrderOnly) return null;
+  const prior = await hasPriorOrder({
+    userId: req.user?.id,
+    email: email || req.user?.email,
+    phone: phone || req.user?.phone,
+  });
+  if (!prior) return null;
+  delete req.session.couponCode;
+  const msg = `${FIRST_ORDER_MESSAGE(coupon.code)} It has been removed — please review your total.`;
+  // Flashed too, so the JSON callers can just reload the checkout page.
+  req.flash('error', msg);
+  return msg;
+}
+
 async function clearCart(req) {
   if (req.user) {
     await prisma.cartItem.deleteMany({ where: { userId: req.user.id } });
@@ -256,6 +274,8 @@ exports.placeCod = async (req, res, next) => {
     }
     const addr = parsed.data;
     const coupon = await cartController.resolveSessionCoupon(req);
+    const blocked = await firstOrderBlock(req, coupon, { email: contact.email, phone: addr.phone });
+    if (blocked) return res.redirect('/checkout');
     const totals = cartController.summarise(items, coupon);
 
     const address = await prisma.address.create({
@@ -343,6 +363,8 @@ exports.createOrder = async (req, res, next) => {
     if (contact.error) return res.status(400).json({ error: contact.error });
     const addr = parsed.data;
     const coupon = await cartController.resolveSessionCoupon(req);
+    const blocked = await firstOrderBlock(req, coupon, { email: contact.email, phone: addr.phone });
+    if (blocked) return res.status(400).json({ error: blocked, reload: true });
     const totals = cartController.summarise(items, coupon);
 
     const rzp = getRazorpay();
@@ -515,7 +537,19 @@ exports.createMagicOrder = async (req, res, next) => {
 
     // Coupon from the cart page. Razorpay can't take less than Rs1, so a flat
     // coupon bigger than the cart leaves Rs1 to pay rather than failing.
-    const coupon = await cartController.resolveSessionCoupon(req);
+    let coupon = await cartController.resolveSessionCoupon(req);
+    // First-order coupons (FIRST5): a signed-in repeat customer is refused
+    // here. For a guest we don't know the email / phone yet, so the coupon is
+    // not baked into the order — Razorpay's coupon list offers it once they
+    // enter their contact, and /checkout/promotions checks it there.
+    if (coupon && coupon.firstOrderOnly) {
+      if (req.user) {
+        const blocked = await firstOrderBlock(req, coupon);
+        if (blocked) return res.status(400).json({ error: blocked, reload: true });
+      } else {
+        coupon = null;
+      }
+    }
     // Coupon is computed on the list-price goods total, exactly as the cart's
     // summarise() does, then taken off the plan-priced lines.
     const wanted = Math.min(cartController.computeDiscount(coupon, goodsTotal), planTotal - 100);
@@ -915,6 +949,17 @@ function couponUsable(c, subtotal) {
   return true;
 }
 
+// Who is checking out, as far as Razorpay's coupon calls tell us: the order's
+// account (signed-in Magic orders) plus the email / phone typed on Razorpay's
+// screen. Used to keep first-order coupons away from repeat customers.
+function promoCustomer(body, order) {
+  return {
+    userId: order.userId || null,
+    email: body.email || body.customer?.email || null,
+    phone: body.contact || body.customer?.contact || null,
+  };
+}
+
 // Describe a coupon in the shape Magic Checkout renders.
 function promotionPayload(c, subtotal) {
   const value = cartController.computeDiscount(c, subtotal);
@@ -1016,7 +1061,10 @@ exports.getPromotions = async (req, res) => {
     // Coupon already applied on our cart page and priced into the order.
     if (order.couponId) return res.json({ promotions: [] });
     const subtotal = order.subtotalInPaise;
-    const coupons = await prisma.coupon.findMany({ where: { active: true } });
+    let coupons = await prisma.coupon.findMany({ where: { active: true } });
+    if (coupons.some((c) => c.firstOrderOnly) && (await hasPriorOrder(promoCustomer(body, order)))) {
+      coupons = coupons.filter((c) => !c.firstOrderOnly);
+    }
     const promotions = coupons
       .filter((c) => couponUsable(c, subtotal))
       .map((c) => promotionPayload(c, subtotal))
@@ -1061,6 +1109,9 @@ exports.applyPromotion = async (req, res) => {
       return res.json({
         failure_reason: `Spend at least Rs${Math.round(coupon.minSubtotal / 100)} to use "${code}".`,
       });
+    }
+    if (coupon.firstOrderOnly && (await hasPriorOrder(promoCustomer(body, order)))) {
+      return res.json({ failure_reason: FIRST_ORDER_MESSAGE(coupon.code) });
     }
     return res.json({ promotion: promotionPayload(coupon, subtotal) });
   } catch (err) {

@@ -204,6 +204,8 @@ model Coupon {
   active      Boolean      @default(true)
   expiresAt   DateTime?
   notes       String?      @db.Text
+  // Only for customers with no earlier paid order (matched by account, email or phone).
+  firstOrderOnly Boolean   @default(false)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 

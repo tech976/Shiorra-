@@ -56,6 +56,7 @@
                             <% } else { %>
                                 <span class="badge badge--paid">Active</span>
                             <% } %>
+                            <% if (c.firstOrderOnly) { %><span class="adm-cell-mute" style="display:block;font-size:12px">First order only</span><% } %>
                         </td>
                         <td class="adm-cell-date"><%= c.expiresAt ? c.expiresAt.toISOString().slice(0,10) : '—' %></td>
                         <td class="data-table__actions">

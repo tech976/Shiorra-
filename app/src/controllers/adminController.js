@@ -832,6 +832,8 @@ const couponSchema = z.object({
   active: z.coerce.boolean().optional().default(true),
   expiresAt: z.string().optional().or(z.literal('')),
   notes: z.string().max(2000).optional().or(z.literal('')),
+  // Checkbox: present ('true') when ticked, absent otherwise.
+  firstOrderOnly: z.any().optional(),
 });
 
 exports.couponList = async (req, res, next) => {
@@ -866,6 +868,7 @@ exports.couponEdit = async (req, res, next) => {
         active: coupon.active,
         expiresAt: coupon.expiresAt ? coupon.expiresAt.toISOString().slice(0, 10) : '',
         notes: coupon.notes || '',
+        firstOrderOnly: coupon.firstOrderOnly,
       },
       errors: null,
     });
@@ -887,6 +890,7 @@ function buildCouponData(parsed) {
     active: !!data.active,
     expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
     notes: data.notes || null,
+    firstOrderOnly: data.firstOrderOnly === true || data.firstOrderOnly === 'true',
   };
 }
 

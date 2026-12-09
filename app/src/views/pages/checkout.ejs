@@ -817,6 +817,9 @@
                 body: MAGIC ? '{}' : JSON.stringify(payload),
             });
             const data = await r.json();
+            // reload: the server changed the cart (e.g. dropped a first-order
+            // coupon) and flashed why; show the corrected totals.
+            if (!r.ok && data.reload) { window.location.reload(); return; }
             if (!r.ok) throw new Error(data.error || 'Failed to create order');
 
             const options = {

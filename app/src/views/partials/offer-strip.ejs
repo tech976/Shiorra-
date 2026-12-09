@@ -1,0 +1,36 @@
+<%#
+  First-order offer ticker, shown at the top of the product pages (inside the
+  sticky .topbar, above the nav). The code itself is a FIRST5 coupon with
+  "First order only" ticked in Admin -> Coupons; checkout refuses it for an
+  account, email or phone that already has a paid order.
+
+  Two identical groups scroll by exactly half the track, so the loop is
+  seamless; each group is wider than any common screen. With reduced motion
+  it holds still and shows the message once, centred.
+%>
+<style>
+  .offer-strip{background:#23867F;color:#fff;overflow:hidden;font-size:12.5px;font-weight:600;letter-spacing:.03em;line-height:1.2;white-space:nowrap}
+  .offer-strip__track{display:flex;width:max-content;animation:offerStrip 40s linear infinite}
+  .offer-strip:hover .offer-strip__track{animation-play-state:paused}
+  .offer-strip__group{display:flex;flex-shrink:0;gap:56px;padding:7px 56px 7px 0}
+  .offer-strip__item{display:inline-flex;align-items:center;gap:10px}
+  .offer-strip__item svg{width:14px;height:14px;flex-shrink:0;opacity:.9}
+  .offer-strip__code{display:inline-block;padding:2px 7px;border:1px dashed rgba(255,255,255,.75);border-radius:4px;letter-spacing:.08em;background:rgba(255,255,255,.12)}
+  @keyframes offerStrip{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @media (max-width:720px){
+    .offer-strip{font-size:12px}
+    .offer-strip__group{gap:40px;padding:6px 40px 6px 0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .offer-strip__track{animation:none;width:auto;justify-content:center}
+    .offer-strip__group{padding:8px 16px}
+    .offer-strip__group + .offer-strip__group,
+    .offer-strip__item + .offer-strip__item{display:none}
+  }
+</style>
+<% const _offerItem = '<span class="offer-strip__item"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2H22l-6 4.6 2.3 7.2L12 16.6 5.7 21l2.3-7.2-6-4.6h7.6z"/></svg>Get 5% off on your first order &middot; Use code <span class="offer-strip__code">FIRST5</span></span>'; %>
+<div class="offer-strip" role="note" aria-label="Get 5% off on your first order. Use code FIRST5 at checkout.">
+  <div class="offer-strip__track" aria-hidden="true">
+    <% for (let g = 0; g < 2; g++) { %><div class="offer-strip__group"><% for (let i = 0; i < 6; i++) { %><%- _offerItem %><% } %></div><% } %>
+  </div>
+</div>
