@@ -4,6 +4,7 @@ const prisma = require('../config/db');
 const env = require('../config/env');
 const { getRazorpay } = require('../config/razorpay');
 const cartController = require('./cartController');
+const bundles = require('../config/bundles');
 const delhivery = require('../services/delhivery');
 const customerAccount = require('../services/customerAccount');
 const { generateOrderNumber } = require('../utils/orderNumber');
@@ -466,18 +467,26 @@ async function sendSetPasswordInvite(user) {
 // Per-unit prices are whole paise, so a line of 3 can't absorb a remainder
 // that isn't a multiple of 3; the line with the fewest units goes last and
 // takes what's left, so a single-unit line lands the coupon exactly.
+//
+// Multi-pack plan prices (config/bundles.js) are applied the same way: each
+// line starts from its plan price per pack (e.g. Iron+ x2 = ₹2,660 → ₹1,330 a
+// pack) and any coupon comes off that.
+function planUnitPrice(it) {
+  return Math.floor(bundles.lineTotal(it.product, it.quantity) / it.quantity);
+}
 function discountLineItems(items, discount) {
-  const goods = items.reduce((n, it) => n + it.subtotalInPaise, 0);
+  const base = items.map(planUnitPrice);
+  const goods = items.reduce((n, it, i) => n + base[i] * it.quantity, 0);
   const order = items.map((_, i) => i).sort((a, b) => items[b].quantity - items[a].quantity);
   const perUnit = new Array(items.length).fill(0);
   let left = discount;
   order.forEach((i, k) => {
     const it = items[i];
-    const share = k === order.length - 1 ? left : Math.floor((discount * it.subtotalInPaise) / goods);
-    perUnit[i] = Math.min(it.product.priceInPaise, Math.floor(share / it.quantity));
+    const share = k === order.length - 1 ? left : Math.floor((discount * base[i] * it.quantity) / goods);
+    perUnit[i] = Math.min(base[i], Math.floor(share / it.quantity));
     left -= perUnit[i] * it.quantity;
   });
-  return items.map((it, i) => ({ it, offer: it.product.priceInPaise - perUnit[i] }));
+  return items.map((it, i) => ({ it, offer: base[i] - perUnit[i] }));
 }
 
 exports.createMagicOrder = async (req, res, next) => {
@@ -500,16 +509,20 @@ exports.createMagicOrder = async (req, res, next) => {
     if (!rzp) return res.status(500).json({ error: 'Payment gateway not configured.' });
 
     const goodsTotal = items.reduce((n, it) => n + it.subtotalInPaise, 0);
-    if (goodsTotal < 100) return res.status(400).json({ error: 'Order total must be at least Rs1.' });
+    // Goods after multi-pack plan pricing, before any coupon.
+    const planTotal = items.reduce((n, it) => n + planUnitPrice(it) * it.quantity, 0);
+    if (planTotal < 100) return res.status(400).json({ error: 'Order total must be at least Rs1.' });
 
     // Coupon from the cart page. Razorpay can't take less than Rs1, so a flat
     // coupon bigger than the cart leaves Rs1 to pay rather than failing.
     const coupon = await cartController.resolveSessionCoupon(req);
-    const wanted = Math.min(cartController.computeDiscount(coupon, goodsTotal), goodsTotal - 100);
+    // Coupon is computed on the list-price goods total, exactly as the cart's
+    // summarise() does, then taken off the plan-priced lines.
+    const wanted = Math.min(cartController.computeDiscount(coupon, goodsTotal), planTotal - 100);
     const priced = discountLineItems(items, Math.max(0, wanted));
     const payable = priced.reduce((n, p) => n + p.offer * p.it.quantity, 0);
-    const discount = goodsTotal - payable; // exact, after per-unit rounding
-    const appliedCoupon = discount > 0 ? coupon : null;
+    const discount = goodsTotal - payable; // plan saving + coupon, exact after per-unit rounding
+    const appliedCoupon = planTotal - payable > 0 ? coupon : null;
 
     const origin = `${req.protocol}://${req.get('host')}`;
     const lineItems = priced.map(({ it, offer }) => ({

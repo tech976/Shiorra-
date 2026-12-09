@@ -539,10 +539,16 @@
               <span>Subtotal</span>
               <strong><%= formatINR(totals.subtotalInPaise) %></strong>
             </div>
-            <% if (totals.discountInPaise > 0) { %>
+            <% if (totals.bundleDiscountInPaise > 0) { %>
+              <div class="summary-row summary-row--discount">
+                <span>Multi-pack saving</span>
+                <strong>− <%= formatINR(totals.bundleDiscountInPaise) %></strong>
+              </div>
+            <% } %>
+            <% if (totals.couponDiscountInPaise > 0) { %>
               <div class="summary-row summary-row--discount">
                 <span>Discount<% if (coupon) { %> · <%= coupon.code %><% } %></span>
-                <strong>− <%= formatINR(totals.discountInPaise) %></strong>
+                <strong>− <%= formatINR(totals.couponDiscountInPaise) %></strong>
               </div>
             <% } %>
             <div class="summary-row">

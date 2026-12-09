@@ -1,5 +1,6 @@
 const prisma = require('../config/db');
 const { notWithdrawn, isWithdrawn, sellable } = require('../config/withdrawn');
+const bundles = require('../config/bundles');
 
 async function loadCart(req) {
   if (req.user) {
@@ -89,32 +90,17 @@ async function resolveSessionCoupon(req) {
   return coupon;
 }
 
-// Multi-pack bundle pricing (buy-more-save-more). Keyed by product slug →
-// { quantity: total price in paise for that many units }. The saving is applied
-// as a real discount (shown as a line, flows to the order + payment total), so
-// the displayed pack price always equals what the customer is actually charged.
-const BUNDLE_PRICES = {
-  // CLEARED on the 2026-10-30 repricing. These tiers were set against the old
-  // unit prices (Iron+ ₹749, EnergyOne+ ₹699). After the increase a 2-pack of
-  // Iron+ would have been charged ₹1,349 against a real value of ₹2,800 — the
-  // discount is applied for real and flows to the order and payment total, so
-  // this was money, not a display bug.
-  // Put the new 2-pack and 3-pack TOTALS back here when they are decided, and
-  // mirror them in the _packs array on each product page. With no entry the
-  // cart charges unit price x quantity, which is correct and safe.
-};
-
-// Total bundle saving across the cart = sum of (unit×qty − bundle price) for any
-// line whose quantity matches a defined bundle tier for that product.
+// Multi-pack plan pricing (60 days = 2 packs, 90 days = 3). The tiers live in
+// config/bundles.js, shared with Magic Checkout and the product pages. The
+// saving is applied as a real discount (its own line in the cart, and it
+// flows to the order and payment total), so a plan card's price is exactly
+// what the customer is charged.
 function computeBundleDiscount(items) {
   let d = 0;
   for (const it of items) {
-    const tiers = it.product && BUNDLE_PRICES[it.product.slug];
-    const target = tiers && tiers[it.quantity];
-    if (target != null) {
-      const gross = it.quantity * it.product.priceInPaise;
-      if (gross > target) d += gross - target;
-    }
+    if (!it.product) continue;
+    const gross = it.quantity * it.product.priceInPaise;
+    d += Math.max(0, gross - bundles.lineTotal(it.product, it.quantity));
   }
   return d;
 }
@@ -134,13 +120,18 @@ function shippingFor(subtotal) {
 function summarise(items, coupon) {
   const subtotal = items.reduce((n, it) => n + it.subtotalInPaise, 0);
   const shipping = shippingFor(subtotal);
-  const discount = computeDiscount(coupon, subtotal) + computeBundleDiscount(items);
+  const couponDiscount = computeDiscount(coupon, subtotal);
+  const bundleDiscount = computeBundleDiscount(items);
+  const discount = couponDiscount + bundleDiscount;
   const total = Math.max(0, subtotal + shipping - discount);
   const itemCount = items.reduce((n, it) => n + it.quantity, 0);
   return {
     subtotalInPaise: subtotal,
     shippingInPaise: shipping,
     discountInPaise: discount,
+    // the two parts of discountInPaise, for display
+    bundleDiscountInPaise: bundleDiscount,
+    couponDiscountInPaise: couponDiscount,
     totalInPaise: total,
     itemCount,
   };

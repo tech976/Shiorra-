@@ -1,6 +1,7 @@
 const prisma = require('../config/db');
 const { notWithdrawn, isWithdrawn } = require('../config/withdrawn');
 const invoiceLink = require('../utils/invoiceLink');
+const bundles = require('../config/bundles');
 
 // Each product slug → the specific styled EJS template that mirrors the
 // static marketing site. Unknown slugs fall back to the generic page.
@@ -78,7 +79,10 @@ exports.product = async (req, res, next) => {
     });
 
     const template = PRODUCT_TEMPLATES[product.slug] || 'pages/product';
-    const opts = { title: `${product.name} · Shiōrra`, product, pairWith };
+    // bundlePrice(qty): the plan total the cart will charge (config/bundles.js),
+    // so the plan cards can never advertise a price checkout doesn't honour.
+    const bundlePrice = (qty) => bundles.lineTotal(product, qty);
+    const opts = { title: `${product.name} · Shiōrra`, product, pairWith, bundlePrice };
     // Marketing templates are self-contained <html> docs; skip the layout.
     if (PRODUCT_TEMPLATES[product.slug]) opts.layout = false;
     res.render(template, opts);

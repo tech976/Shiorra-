@@ -992,21 +992,20 @@
               // a number that never existed. With null the savings UI hides
               // instead — see _off and the markup below.
               var _mrp = (product.mrpInPaise && product.mrpInPaise > _base) ? product.mrpInPaise : null;
-              // Pack total prices in paise — MUST match BUNDLE_PRICES in cartController
-              // ('advanced-energyone': { 2: 124900, 3: 174900 }).
-              // Tiers are unit price x quantity while BUNDLE_PRICES is empty.
-              // These two numbers MUST agree: this array is only what the panel
-              // promises, and cartController is what actually gets charged.
-              // Hardcoded totals here previously matched the old bundle tiers;
-              // left alone they would have advertised a price the cart no
-              // longer honours. Set both together when bundles are decided.
+              // Plan totals come from config/bundles.js via the controller's
+              // bundlePrice(), the same table the cart and checkout charge from.
+              var _plan = (typeof bundlePrice === 'function') ? bundlePrice : function (q) { return _base * q; };
+              // "Save %" and the strikethrough compare a plan with buying the
+              // same number of single packs (or the MRP, if one is set above
+              // the selling price).
+              var _ref = _mrp || _base;
               var _packs = [
-                { qty: 1, days: 30, price: _base },
-                { qty: 2, days: 60, price: _base * 2 },
-                { qty: 3, days: 90, price: _base * 3 },
+                { qty: 1, days: 30, price: _plan(1) },
+                { qty: 2, days: 60, price: _plan(2) },
+                { qty: 3, days: 90, price: _plan(3) },
               ];
               var _inr = function (p) { return '₹' + (p / 100).toLocaleString('en-IN'); };
-              var _off = function (pk) { return _mrp ? Math.round((1 - pk.price / (_mrp * pk.qty)) * 100) : 0; };
+              var _off = function (pk) { return Math.max(0, Math.round((1 - pk.price / (_ref * pk.qty)) * 100)); };
             %>
             <div class="pi-packs">
               <span class="pi-packs__label">Choose your plan</span>
@@ -1919,7 +1918,7 @@
           <label class="sb-plan<%= i === 0 ? ' is-selected' : '' %>">
             <input type="radio" name="bundleSticky" value="<%= pk.qty %>" data-qty="<%= pk.qty %>" <%= i === 0 ? 'checked' : '' %>>
             <span class="sb-plan__d"><%= pk.days %> Days &middot; <%= pk.qty %> Pack<%= pk.qty > 1 ? 's' : '' %></span>
-            <span class="sb-plan__p"><%= _inr(pk.price) %><% if (_mrp) { %><s><%= _inr(_mrp * pk.qty) %></s><% } %></span>
+            <span class="sb-plan__p"><%= _inr(pk.price) %><% if (pk.price < _ref * pk.qty) { %><s><%= _inr(_ref * pk.qty) %></s><% } %></span>
             <% if (_off(pk) > 0) { %><span class="sb-plan__s">Save <%= _off(pk) %>%</span><% } %>
           </label>
         <% }); %>
