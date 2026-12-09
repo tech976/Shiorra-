@@ -31,7 +31,7 @@ const staticPages = {
       <h2>Health disclaimer</h2>
       <p>Shiōrra products are nutritional supplements, not medicines. They do not diagnose, treat, cure or prevent any disease. Always consult your doctor before starting any supplement, especially during pregnancy.</p>
       <h2>Returns &amp; refunds</h2>
-      <p>Unopened, sealed products may be returned within 30 days of delivery for a refund. Opened or used products cannot be returned for hygiene reasons.</p>
+      <p>Given the nature of our products, we do not accept returns or replacements once an order is delivered, due to health, safety and hygiene reasons. For a wrong product, a manufacturing defect or any other quality issue, email <a href="mailto:contact@shiorra.com">contact@shiorra.com</a> and we will provide an appropriate solution.</p>
       <h2>Contact</h2>
       <p>Questions? Email <a href="mailto:hello@shiorra.com">hello@shiorra.com</a>.</p>
     `,
@@ -103,15 +103,15 @@ const staticPages = {
   '/returns': {
     title: 'Returns &amp; Refunds · Shiōrra',
     heading: 'Returns & Refunds',
-    sub: 'Our 30-day promise',
+    sub: 'Our policy',
     content: `
       <p>We want you to feel good about your order. If something isn't right, we're here to help.</p>
-      <h2>Returns</h2>
-      <p>Unopened, sealed products may be returned within 30 days of delivery for a full refund. For hygiene and safety reasons, opened or used products cannot be returned.</p>
-      <h2>How to start a return</h2>
-      <p>Email <a href="mailto:hello@shiorra.com">hello@shiorra.com</a> with your order number and we'll guide you through it.</p>
+      <h2>Returns &amp; replacements</h2>
+      <p>Given the nature of our products, we do not accept returns or replacements once an order is delivered, due to health, safety and hygiene reasons.</p>
+      <h2>Wrong, defective or damaged product</h2>
+      <p>In cases of wrong product delivery, manufacturing defects, or any other quality-related issue, email <a href="mailto:contact@shiorra.com">contact@shiorra.com</a> with your order number to discuss possible options, and we will provide an appropriate solution.</p>
       <h2>Refunds</h2>
-      <p>Once we receive the returned item, refunds are processed to your original payment method within 5–7 business days.</p>
+      <p>Where a refund is agreed, it is processed to your original payment method within 5–7 business days.</p>
     `,
   },
 };

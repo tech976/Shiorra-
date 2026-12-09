@@ -11,10 +11,10 @@ module.exports = {
   delivery: [
     { q: "How long does delivery take?",
       a: "2-5 business days for most Indian addresses. Metros usually 2-3 days, remote pincodes can take up to 7. You'll get a tracking link by email and SMS." },
-    { q: "What is your return policy?",
-      a: "Unopened packs can be returned within <strong>30 days</strong> for a full refund. If your pack arrives damaged, write to us within 7 days and we'll replace it." },
+    { q: "Do you accept returns or provide replacements for products?",
+      a: "Given the nature of our products, we do not accept returns or replacements once the order is delivered, due to health, safety and hygiene reasons. In cases of wrong product delivery, manufacturing defects, or any other quality-related issue, you can contact us via email (<a href=\"mailto:contact@shiorra.com\">contact@shiorra.com</a>) to discuss possible options and we will provide an appropriate solution." },
     { q: "Do you ship outside India?",
-      a: "Not yet. We're focused on India for now, and international shipping is on the roadmap. Drop us a note at hello@shiorra.com to be notified." }
+      a: "Not yet. We're focused on India for now, and international shipping is on the roadmap." }
   ],
   service: [
     { q: "Who makes Shi\u014drra products?",
