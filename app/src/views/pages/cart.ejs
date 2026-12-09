@@ -151,6 +151,7 @@
   .summary-card__title a:hover { text-decoration: underline; }
 
   /* coupon block */
+  .coupon-note { margin: 0 0 16px; padding: 10px 12px; border: 1px dashed rgba(35,134,127,.45); border-radius: 10px; background: rgba(35,134,127,.06); color: #23867F; font-size: 13px; line-height: 1.45; }
   .coupon-row {
     display: flex; gap: 8px; margin-bottom: 18px;
   }
@@ -518,20 +519,8 @@
           <div class="summary-card summary-collapse-body" id="cart-summary-body">
             <h3 class="summary-card__title">Order summary</h3>
 
-            <% if (coupon) { %>
-              <div class="coupon-chip" aria-label="Applied coupon">
-                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1a1.5 1.5 0 0 0 0 3v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1a1.5 1.5 0 0 0 0-3V6Z"/><path d="M9 5v6" stroke-dasharray="1.5 2"/></svg>
-                <%= coupon.code %>
-                <form action="/cart/coupon/remove" method="post">
-                  <button type="submit" aria-label="Remove coupon">×</button>
-                </form>
-              </div>
-            <% } else { %>
-              <form action="/cart/coupon" method="post" class="coupon-row">
-                <input type="text" name="code" placeholder="Discount code" autocomplete="off" aria-label="Discount code">
-                <button type="submit">Apply</button>
-              </form>
-            <% } %>
+            <%# Coupons are applied on Razorpay's payment screen, not here. %>
+            <p class="coupon-note">Have a coupon code like <strong>FIRST5</strong>? Apply it on the payment screen.</p>
 
             <div class="summary-divider"></div>
 

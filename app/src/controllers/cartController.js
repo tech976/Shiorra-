@@ -80,7 +80,17 @@ function computeDiscount(coupon, subtotal) {
   return 0;
 }
 
+// Coupons are taken on Razorpay's payment screen only (Magic Checkout asks
+// /checkout/promotions), so the website itself no longer applies codes. Set
+// to true to bring back the cart / checkout coupon box flow.
+const SITE_COUPONS = false;
+
 async function resolveSessionCoupon(req) {
+  if (!SITE_COUPONS) {
+    // Drop any code a session picked up before this was switched off.
+    if (req.session?.couponCode) delete req.session.couponCode;
+    return null;
+  }
   const code = req.session?.couponCode;
   if (!code) return null;
   const coupon = await prisma.coupon.findUnique({ where: { code } });
@@ -395,6 +405,10 @@ const couponReturn = (req) => (req.body.next === '/checkout' ? '/checkout' : '/c
 
 exports.applyCoupon = async (req, res, next) => {
   try {
+    if (!SITE_COUPONS) {
+      req.flash('info', 'Coupon codes are applied on the payment screen at checkout.');
+      return res.redirect(couponReturn(req));
+    }
     const code = String(req.body.code || '').trim().toUpperCase();
     if (!code) {
       req.flash('error', 'Enter a coupon code.');
