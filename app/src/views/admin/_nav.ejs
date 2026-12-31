@@ -66,3 +66,14 @@
         Back to store
     </a>
 </aside>
+<script>
+    // Phones: the menu is one swipeable row, so bring the current page into view
+    (function () {
+        var nav = document.querySelector('.admin__nav');
+        var active = nav && nav.querySelector('a.active');
+        if (!active) return;
+        function centre() { nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2; }
+        centre();
+        window.matchMedia('(max-width: 880px)').addEventListener('change', centre);
+    })();
+</script>

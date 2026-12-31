@@ -1,4 +1,46 @@
 <%- include('./_styles') %>
+<style>
+    /* Month picker: a button that opens a year switcher over a 12-month grid. */
+    .month-pick { position: relative; }
+    .month-pick button { font: inherit; cursor: pointer; border: 0; background: none; color: var(--adm-ink); }
+    .month-pick button:focus-visible { outline: 2px solid var(--adm-sage); outline-offset: 2px; }
+    .month-pick .month-pick__open {
+        display: flex; align-items: center; gap: 10px; min-width: 190px; height: 40px; padding: 0 12px;
+        background: #fff; border: 1px solid var(--adm-line); border-radius: var(--adm-radius-sm);
+        font-size: 0.88rem; font-weight: 600; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .month-pick .month-pick__open:hover, .month-pick .month-pick__open[aria-expanded="true"] { border-color: var(--adm-sage); }
+    .month-pick .month-pick__open[aria-expanded="true"] { box-shadow: 0 0 0 3px rgba(35,134,127,0.12); }
+    .month-pick__open svg { flex: none; color: var(--adm-sage); }
+    .month-pick__open svg:last-child { margin-left: auto; color: var(--adm-ink-3); transition: transform 0.15s; }
+    .month-pick__open[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+    .month-pick__panel {
+        position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; width: 288px; padding: 14px;
+        background: #fff; border: 1px solid var(--adm-line); border-radius: var(--adm-radius);
+        box-shadow: 0 12px 32px rgba(15,23,42,0.14);
+    }
+    .month-pick__year { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-weight: 700; color: var(--adm-ink); }
+    .month-pick .month-pick__year button { width: 34px; height: 34px; border-radius: 8px; font-size: 1.2rem; line-height: 1; }
+    .month-pick .month-pick__year button:hover:not(:disabled) { background: var(--adm-line-2); }
+    .month-pick .month-pick__year button:disabled { opacity: 0.25; cursor: default; }
+    .month-pick [hidden] { display: none; }
+    .month-pick__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .month-pick__wide { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--adm-line); }
+    .month-pick .month-pick__item { height: 38px; border-radius: 8px; font-size: 0.86rem; font-weight: 500; transition: background 0.15s; }
+    .month-pick .month-pick__item:hover { background: var(--adm-sage-soft); color: var(--adm-sage-deep); }
+    .month-pick .month-pick__item.is-future { color: var(--adm-ink-3); font-weight: 400; }
+    .month-pick .month-pick__item.is-now { box-shadow: inset 0 0 0 1px var(--adm-sage); }
+    /* Product picker: same button, with a plain list. Sits centred in the card head. */
+    .product-pick .month-pick__open { min-width: 240px; }
+    .product-pick .month-pick__panel { width: 100%; min-width: 240px; max-height: 320px; overflow-y: auto; padding: 8px; }
+    .product-pick .month-pick__item { display: block; width: 100%; height: auto; min-height: 40px; padding: 8px 12px; text-align: left; }
+    @media (min-width: 1201px) {
+        #salesCard .adm-card__head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+        #salesCard .adm-card__head .adm-segment { grid-column: 3; justify-self: end; }
+    }
+    @media (max-width: 1200px) { .product-pick { flex: 1 1 100%; order: 3; } .product-pick .month-pick__open { width: 100%; } }
+    .month-pick .month-pick__item.is-picked { background: var(--adm-sage); color: #fff; font-weight: 600; }
+</style>
 <div class="admin">
     <%- include('./_nav') %>
     <div class="admin__main">
@@ -12,13 +54,13 @@
             <div class="adm-hero__row">
                 <div>
                     <h1>Sales</h1>
-                    <div class="adm-hero__sub">Paid orders and revenue by week, month and year (India time).</div>
+                    <div class="adm-hero__sub">Paid orders and revenue by week, month, year and product (India time).</div>
                 </div>
             </div>
         </div>
 
         <div class="kpis kpis--small" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">
-            <% [['Today', sales.today], ['This week', sales.thisWeek], ['This month', sales.monthly[0]], ['This year', sales.yearly[0]]].forEach(function(k, i) { %>
+            <% [['Today', sales.today], ['This week', sales.thisWeek], ['This month', sales.thisMonth], ['This year', sales.thisYear]].forEach(function(k, i) { %>
                 <div class="kpi <%= i === 0 ? 'kpi--accent' : '' %>">
                     <span class="kpi__label"><%= k[0] %></span>
                     <span class="kpi__num"><%= formatINR(k[1].revenueInPaise) %></span>
@@ -31,44 +73,47 @@
         <section class="admin__panel" id="salesCard" style="margin-bottom:24px;max-width:calc(100vw - 40px)">
             <div class="adm-card__head" style="flex-wrap:wrap;gap:10px">
                 <h3>Sales by period</h3>
+                <div class="month-pick product-pick" id="salesProduct"></div>
                 <div class="adm-segment" aria-label="Sales period" style="flex-shrink:0">
                     <a href="#salesCard" data-sales-tab="weekly">Weekly</a>
                     <a href="#salesCard" data-sales-tab="monthly" class="is-active" aria-current="true">Monthly</a>
                     <a href="#salesCard" data-sales-tab="yearly">Yearly</a>
+                    <a href="#salesCard" data-sales-tab="products">Products</a>
                 </div>
             </div>
             <%# Weekly: pick a month, then a week in it. Weeks run Monday to Sunday but
                 stop at the month's edges, so a month's weeks add up to its total. %>
             <div data-sales-view="weekly" hidden>
-                <div class="adm-inline-form" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px">
-                    <select id="salesMonth" aria-label="Month" style="flex:0 1 220px"></select>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px">
+                    <div class="month-pick" id="salesMonth"></div>
                     <span id="salesMonthTotal" style="font-size:0.9rem;color:var(--adm-ink-2)"></span>
                 </div>
                 <div class="adm-segment" id="salesWeeks" aria-label="Week" style="flex-wrap:wrap;margin-bottom:16px"></div>
                 <p id="salesWeekTotal" style="margin:0 0 10px;font-size:0.95rem;font-weight:600;color:var(--adm-ink)"></p>
                 <div class="adm-table-scroll">
                 <table class="data-table data-table--cozy" style="min-width:0">
-                    <thead><tr><th id="salesRowHead">Day</th><th class="adm-num">Paid orders</th><th class="adm-num">Revenue</th></tr></thead>
+                    <thead><tr><th id="salesRowHead">Day</th><th class="adm-num">Paid orders</th><th class="adm-num" data-units hidden>Units sold</th><th class="adm-num">Revenue</th></tr></thead>
                     <tbody id="salesRows"></tbody>
                 </table>
                 </div>
             </div>
+            <div data-sales-view="products" hidden>
+                <div style="display:flex;margin-bottom:16px">
+                    <div class="month-pick" id="productPeriod"></div>
+                </div>
+                <div class="adm-table-scroll">
+                <table class="data-table data-table--cozy" style="min-width:460px">
+                    <thead><tr><th>Product</th><th class="adm-num">Units sold</th><th class="adm-num">Revenue</th><th class="adm-num">Share</th></tr></thead>
+                    <tbody id="productRows"></tbody>
+                </table>
+                </div>
+                <p class="adm-muted-line" style="font-size:0.8rem;margin-top:12px">Revenue is what customers paid. Pack and coupon discounts are shared across the products in each order.</p>
+            </div>
             <% [['monthly', 'Month'], ['yearly', 'Year']].forEach(function(view) { %>
                 <div class="adm-table-scroll" data-sales-view="<%= view[0] %>" <%= view[0] === 'monthly' ? '' : 'hidden' %>>
                 <table class="data-table data-table--cozy" style="min-width:420px">
-                    <thead><tr><th><%= view[1] %></th><th class="adm-num">Paid orders</th><th class="adm-num">Revenue</th><th class="adm-num">vs previous</th></tr></thead>
-                    <tbody>
-                    <% sales[view[0]].forEach(function(r) { %>
-                        <tr>
-                            <td><strong><%= r.label %></strong><% if (r.current) { %> <small>(so far)</small><% } %></td>
-                            <td class="adm-num"><%= r.orders %></td>
-                            <td class="adm-num adm-money"><%= formatINR(r.revenueInPaise) %></td>
-                            <td class="adm-num">
-                                <% if (r.deltaPct === null) { %>–<% } else { %><span style="display:inline-flex" class="kpi__delta <%= r.deltaPct > 0 ? 'is-up' : r.deltaPct < 0 ? 'is-down' : 'is-muted' %>"><%= r.deltaPct > 0 ? '▲ ' : r.deltaPct < 0 ? '▼ ' : '' %><%= Math.abs(r.deltaPct) %>%</span><% } %>
-                            </td>
-                        </tr>
-                    <% }); %>
-                    </tbody>
+                    <thead><tr><th><%= view[1] %></th><th class="adm-num">Paid orders</th><th class="adm-num" data-units hidden>Units sold</th><th class="adm-num">Revenue</th><th class="adm-num">vs previous</th></tr></thead>
+                    <tbody id="<%= view[0] %>Rows"></tbody>
                 </table>
                 </div>
             <% }); %>
@@ -85,10 +130,14 @@
                     else t.removeAttribute('aria-current');
                 });
                 card.querySelectorAll('[data-sales-view]').forEach((v) => { v.hidden = v.dataset.salesView !== tab.dataset.salesTab; });
+                // The Products tab already lists every product side by side.
+                document.getElementById('salesProduct').hidden = tab.dataset.salesTab === 'products';
             }));
 
-            // ---- Weekly: month and week picker ----
-            const DAYS = <%- JSON.stringify(sales.days) %>;
+            const ALL_DAYS = <%- JSON.stringify(sales.days) %>;
+            // Each product's days: { '2026-12-31': [units, revenueInPaise, orders] }
+            const PRODUCTS = <%- JSON.stringify(products).replace(/</g, '\\u003c') %>;
+            let product = null; // the chosen entry of PRODUCTS, or null for all products
             const FIRST_YEAR = <%= Number(sales.firstDay.slice(0, 4)) %>;
             const TODAY = '<%= sales.todayKey %>';
             const $ = (id) => document.getElementById(id);
@@ -96,11 +145,36 @@
             const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
             const fmt = (key, options) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-IN', { ...options, timeZone: 'UTC' });
             const sum = (keys) => keys.reduce((t, k) => {
-                const [orders, revenue] = DAYS[k] || [0, 0];
-                return { orders: t.orders + orders, revenue: t.revenue + revenue };
-            }, { orders: 0, revenue: 0 });
-            const totalText = (t) => inr.format(t.revenue / 100) + ' · ' + t.orders + (t.orders === 1 ? ' order' : ' orders');
+                let orders = 0, units = 0, revenue = 0;
+                if (product) [units, revenue, orders] = product.days[k] || [0, 0, 0];
+                else [orders, revenue] = ALL_DAYS[k] || [0, 0]; // units are only shown per product
+                return { orders: t.orders + orders, units: t.units + units, revenue: t.revenue + revenue };
+            }, { orders: 0, units: 0, revenue: 0 });
+            // key: '2026-12' or '2026'
+            const sumWithin = (key) => sum(Object.keys(product ? product.days : ALL_DAYS).filter((day) => day.startsWith(key)));
+            const totalText = (t) => inr.format(t.revenue / 100) + ' · ' + t.orders + (t.orders === 1 ? ' order' : ' orders')
+                + (product ? ' · ' + t.units + (t.units === 1 ? ' unit' : ' units') : '');
 
+            // One table row: a bold name with a small note, then number cells (text or nodes).
+            function salesRow(name, note, values) {
+                const tr = document.createElement('tr');
+                const strong = document.createElement('strong');
+                strong.textContent = name;
+                strong.style.whiteSpace = 'nowrap';
+                const small = document.createElement('small');
+                small.textContent = note;
+                small.style.display = 'inline-block';
+                tr.insertCell().append(strong, ...(note ? [' ', small] : []));
+                values.forEach((v, i) => {
+                    const td = tr.insertCell();
+                    td.className = 'adm-num' + (i === (product ? 2 : 1) ? ' adm-money' : ''); // revenue column
+                    td.append(v);
+                });
+                return tr;
+            }
+            const numbers = (t) => [t.orders, ...(product ? [t.units] : []), inr.format(t.revenue / 100)];
+
+            // ---- Weekly: month and week picker ----
             // The month's days, split into weeks at each Monday.
             function weeksOf(month) {
                 const [y, m] = month.split('-').map(Number);
@@ -120,7 +194,9 @@
             };
 
             // week: index into weeksOf(month), or -1 for all weeks.
+            let shown; // [month, week] on screen, redrawn when the product changes
             function showWeek(month, week) {
+                shown = [month, week];
                 const weeks = weeksOf(month);
                 $('salesMonthTotal').textContent = 'Month total: ' + totalText(sum(weeks.flat()));
 
@@ -143,42 +219,177 @@
                     ? picked.map((k) => [fmt(k, { weekday: 'short', day: 'numeric', month: 'short' }), '', [k]])
                     : weeks.map((w, i) => ['Week ' + (i + 1), rangeText(w), w]);
                 $('salesRows').replaceChildren(...rows.map(([name, detail, days]) => {
-                    const t = sum(days);
-                    const upcoming = days[0] > TODAY;
+                    const t = numbers(sum(days));
+                    return salesRow(name, detail, days[0] > TODAY ? t.map(() => '–') : t);
+                }));
+            }
+
+            // ---- Monthly and yearly tables, newest first ----
+            // keys: the periods to list, then one older period to compare the last with.
+            function showPeriods(body, keys, labelOf) {
+                const totals = keys.map(sumWithin);
+                body.replaceChildren(...keys.slice(0, -1).map((key, i) => {
+                    const now = totals[i].revenue;
+                    const prev = totals[i + 1].revenue;
+                    // No comparison for the period still running, or against zero sales.
+                    let change = '–';
+                    if (i > 0 && prev > 0) {
+                        const pct = Math.round(((now - prev) / prev) * 100);
+                        change = document.createElement('span');
+                        change.className = 'kpi__delta ' + (pct > 0 ? 'is-up' : pct < 0 ? 'is-down' : 'is-muted');
+                        change.style.display = 'inline-flex';
+                        change.textContent = (pct > 0 ? '▲ ' : pct < 0 ? '▼ ' : '') + Math.abs(pct) + '%';
+                    }
+                    return salesRow(labelOf(key), i === 0 ? '(so far)' : '', [...numbers(totals[i]), change]);
+                }));
+            }
+            function showMonthsAndYears() {
+                const [y, m] = TODAY.split('-').map(Number);
+                showPeriods($('monthlyRows'),
+                    Array.from({ length: 13 }, (_, i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7)),
+                    (key) => fmt(key + '-01', { month: 'short', year: 'numeric' }));
+                showPeriods($('yearlyRows'),
+                    Array.from({ length: y - FIRST_YEAR + 2 }, (_, i) => String(y - i)), (key) => key);
+            }
+
+            // Month picker. Offers January to December of every year from the first paid
+            // order to now, so a new year adds itself on 1 January. Values are '2026-12';
+            // with `wide`, also '2026' for a whole year and '' for all time.
+            const thisMonth = TODAY.slice(0, 7);
+            const LAST_YEAR = Number(TODAY.slice(0, 4));
+            // Turns root into a button that opens a panel; closes on Esc or a click elsewhere.
+            function dropdown(root, { icon, label, content, onOpen }) {
+                root.innerHTML = '<button type="button" class="month-pick__open" aria-haspopup="dialog" aria-expanded="false">'
+                    + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>'
+                    + '<span></span>'
+                    + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
+                    + '<div class="month-pick__panel" role="dialog" aria-label="' + label + '" hidden>' + content + '</div>';
+                const open = root.querySelector('.month-pick__open');
+                const panel = root.querySelector('.month-pick__panel');
+                const toggle = (show) => {
+                    panel.hidden = !show;
+                    open.setAttribute('aria-expanded', String(show));
+                };
+                open.addEventListener('click', () => {
+                    if (panel.hidden) onOpen();
+                    toggle(panel.hidden);
+                });
+                document.addEventListener('click', (e) => { if (!e.composedPath().includes(root)) toggle(false); });
+                root.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && !panel.hidden) { toggle(false); open.focus(); }
+                });
+                return { panel, setText: (text) => { open.querySelector('span').textContent = text; }, close: () => { toggle(false); open.focus(); } };
+            }
+            function monthPicker(root, { value, wide, onPick }) {
+                let year = value ? Number(value.slice(0, 4)) : LAST_YEAR;
+                const nameOf = (v) => v === '' ? 'All time'
+                    : v.length === 4 ? 'All of ' + v
+                    : fmt(v + '-01', { month: 'long', year: 'numeric' });
+                const { panel, setText, close } = dropdown(root, {
+                    icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+                    label: 'Choose a month',
+                    content: '<div class="month-pick__year"><button type="button" aria-label="Previous year">‹</button><span aria-live="polite"></span><button type="button" aria-label="Next year">›</button></div>'
+                        + '<div class="month-pick__grid"></div><div class="month-pick__wide"></div>',
+                    onOpen: () => { year = value ? Number(value.slice(0, 4)) : LAST_YEAR; draw(); },
+                });
+                const [prev, next] = panel.querySelectorAll('.month-pick__year button');
+
+                const item = (v, text) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.textContent = text;
+                    b.className = 'month-pick__item' + (v === value ? ' is-picked' : '')
+                        + (v === thisMonth ? ' is-now' : '') + (v > thisMonth ? ' is-future' : '');
+                    b.setAttribute('aria-label', nameOf(v));
+                    b.setAttribute('aria-pressed', String(v === value));
+                    b.addEventListener('click', () => {
+                        value = v;
+                        draw();
+                        close();
+                        onPick(v);
+                    });
+                    return b;
+                };
+                function draw() {
+                    setText(nameOf(value));
+                    panel.querySelector('.month-pick__year span').textContent = year;
+                    prev.disabled = year <= FIRST_YEAR;
+                    next.disabled = year >= LAST_YEAR;
+                    panel.querySelector('.month-pick__grid').replaceChildren(...Array.from({ length: 12 }, (_, i) => {
+                        const key = year + '-' + pad(i + 1);
+                        return item(key, fmt(key + '-01', { month: 'short' }));
+                    }));
+                    const extra = panel.querySelector('.month-pick__wide');
+                    extra.hidden = !wide;
+                    if (wide) extra.replaceChildren(item(String(year), 'All of ' + year), item('', 'All time'));
+                }
+                prev.addEventListener('click', () => { year--; draw(); });
+                next.addEventListener('click', () => { year++; draw(); });
+                draw();
+            }
+            // This month opens on the current week, other months on all their weeks.
+            const openMonth = (month) => showWeek(month, weeksOf(month).findIndex((w) => w.includes(TODAY)));
+            monthPicker($('salesMonth'), { value: thisMonth, onPick: openMonth });
+            openMonth(thisMonth);
+            showMonthsAndYears();
+
+            // ---- Product picker: Weekly, Monthly and Yearly follow the chosen product ----
+            (function() {
+                const { panel, setText, close } = dropdown($('salesProduct'), {
+                    icon: '<path d="M21 8.5v7a2 2 0 0 1-1 1.73l-7 4a2 2 0 0 1-2 0l-7-4A2 2 0 0 1 3 15.5v-7a2 2 0 0 1 1-1.73l7-4a2 2 0 0 1 2 0l7 4A2 2 0 0 1 21 8.5z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
+                    label: 'Choose a product', content: '', onOpen: draw,
+                });
+                function draw() {
+                    setText(product ? product.name : 'All products');
+                    const byName = PRODUCTS.slice().sort((a, b) => b.onSale - a.onSale || a.name.localeCompare(b.name));
+                    panel.replaceChildren(...[null, ...byName].map((p) => {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'month-pick__item' + (p === product ? ' is-picked' : '');
+                        b.textContent = p ? p.name + (p.onSale ? '' : ' (not on sale)') : 'All products';
+                        b.setAttribute('aria-pressed', String(p === product));
+                        b.addEventListener('click', () => {
+                            product = p;
+                            draw();
+                            close();
+                            card.querySelectorAll('[data-units]').forEach((th) => { th.hidden = !product; });
+                            showWeek(...shown);
+                            showMonthsAndYears();
+                        });
+                        return b;
+                    }));
+                }
+                draw();
+            })();
+
+            // ---- Products: units and revenue per product for a chosen period ----
+            // period: '' for all time, '2026' for a year, '2026-12' for a month.
+            function showProducts(period) {
+                const rows = PRODUCTS.map((p) => Object.entries(p.days)
+                    .filter(([day]) => day.startsWith(period))
+                    .reduce((t, [, [units, revenue]]) => ({ ...t, units: t.units + units, revenue: t.revenue + revenue }),
+                        { name: p.name, onSale: p.onSale, units: 0, revenue: 0 }))
+                    .filter((r) => r.onSale || r.units || r.revenue)
+                    .sort((a, b) => b.revenue - a.revenue || b.units - a.units || a.name.localeCompare(b.name));
+                const total = rows.reduce((t, r) => ({ name: 'Total', units: t.units + r.units, revenue: t.revenue + r.revenue }),
+                    { name: 'Total', units: 0, revenue: 0 });
+                $('productRows').replaceChildren(...[...rows, total].map((r) => {
                     const tr = document.createElement('tr');
                     const strong = document.createElement('strong');
-                    strong.textContent = name;
-                    strong.style.whiteSpace = 'nowrap';
-                    const small = document.createElement('small');
-                    small.textContent = detail;
-                    small.style.display = 'inline-block';
-                    tr.insertCell().append(strong, ' ', small);
-                    (upcoming ? ['–', '–'] : [t.orders, inr.format(t.revenue / 100)]).forEach((v) => {
+                    strong.textContent = r.name;
+                    tr.insertCell().append(strong);
+                    const share = total.revenue > 0 ? Math.round((r.revenue / total.revenue) * 100) + '%' : '–';
+                    [r.units, inr.format(r.revenue / 100), share].forEach((v) => {
                         const td = tr.insertCell();
                         td.className = 'adm-num';
                         td.textContent = v;
+                        if (r === total) td.style.fontWeight = '700';
                     });
                     return tr;
                 }));
             }
-
-            // Every month, January to December, for each year from the first paid
-            // order to now. A new year adds itself on 1 January.
-            const thisMonth = TODAY.slice(0, 7);
-            for (let y = Number(TODAY.slice(0, 4)); y >= FIRST_YEAR; y--) {
-                const group = document.createElement('optgroup');
-                group.label = y;
-                for (let m = 1; m <= 12; m++) {
-                    const key = y + '-' + pad(m);
-                    group.append(new Option(fmt(key + '-01', { month: 'long', year: 'numeric' }), key));
-                }
-                $('salesMonth').add(group);
-            }
-            // This month opens on the current week, other months on all their weeks.
-            const openMonth = (month) => showWeek(month, weeksOf(month).findIndex((w) => w.includes(TODAY)));
-            $('salesMonth').addEventListener('change', (e) => openMonth(e.target.value));
-            $('salesMonth').value = thisMonth;
-            openMonth(thisMonth);
+            monthPicker($('productPeriod'), { value: '', wide: true, onPick: showProducts });
+            showProducts('');
         })();
         </script>
     </div>

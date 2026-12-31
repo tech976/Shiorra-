@@ -7,6 +7,7 @@ const { toPaise, formatINR } = require('../utils/money');
 const delhivery = require('../services/delhivery');
 const { getRazorpay } = require('../config/razorpay');
 const mailer = require('../utils/mailer');
+const { sellable } = require('../config/withdrawn');
 
 // Tell the customer their order changed. Fire-and-forget: a mail problem must
 // never block or fail an admin action. Only the customer-facing kinds send.
@@ -102,39 +103,59 @@ async function salesByPeriod() {
   const y = ist.getUTCFullYear();
   const m = ist.getUTCMonth();
   const d = ist.getUTCDate();
-  const firstYear = rows.length ? Number(rows[0].day.slice(0, 4)) : y;
 
-  const isoKey = (length) => (date) => date.toISOString().slice(0, length);
-  const label = (date, format) => date.toLocaleDateString('en-IN', { ...format, timeZone: 'UTC' });
   const todayDate = new Date(Date.UTC(y, m, d));
-  const todayKey = isoKey(10)(todayDate);
+  const todayKey = todayDate.toISOString().slice(0, 10);
   const none = { orders: 0, revenueInPaise: 0 };
-
-  const build = (count, dateAt, keyOf, labelOf) =>
-    Array.from({ length: count }, (_, i) => {
-      const now = totals.get(keyOf(dateAt(i))) || { orders: 0, revenueInPaise: 0 };
-      const prev = totals.get(keyOf(dateAt(i + 1)));
-      return {
-        label: labelOf(dateAt(i)),
-        current: i === 0,
-        ...now,
-        // No comparison for the period still running, or against zero sales.
-        deltaPct: i > 0 && prev && prev.revenueInPaise > 0
-          ? Math.round(((now.revenueInPaise - prev.revenueInPaise) / prev.revenueInPaise) * 100)
-          : null,
-      };
-    });
 
   return {
     today: totals.get(todayKey) || none,
     thisWeek: totals.get(weekKey(todayDate)) || none,
+    thisMonth: totals.get(todayKey.slice(0, 7)) || none,
+    thisYear: totals.get(todayKey.slice(0, 4)) || none,
     // { '2026-12-31': [orders, revenueInPaise] }, only days that had sales.
     days: Object.fromEntries(rows.map((r) => [r.day, [Number(r.orders), Number(r.revenue)]])),
     firstDay: rows.length ? rows[0].day : todayKey,
     todayKey,
-    monthly: build(12, (n) => new Date(Date.UTC(y, m - n, 1)), isoKey(7), (dt) => label(dt, { month: 'short', year: 'numeric' })),
-    yearly: build(y - firstYear + 1, (n) => new Date(Date.UTC(y - n, 0, 1)), isoKey(4), (dt) => label(dt, { year: 'numeric' })),
   };
+}
+
+// Per-day units, revenue and order count for each product, for the Sales page.
+// Order items keep the full list price, so what the customer actually paid (after
+// plan savings and coupons, plus any shipping) is shared across the order's items
+// in proportion. The products therefore add up to the same revenue as the other tabs.
+async function salesByProduct() {
+  const [rows, catalogue] = await Promise.all([
+    prisma.$queryRaw`
+      SELECT day, "productId", MAX(name) AS name, SUM(quantity)::int AS units, SUM(revenue)::float8 AS revenue,
+        COUNT(DISTINCT "orderId")::int AS orders
+      FROM (
+        SELECT
+          TO_CHAR(o."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS day,
+          o.id AS "orderId", i."productId", i.name, COALESCE(i.quantity, 0) AS quantity,
+          o."totalInPaise"::numeric * CASE
+            WHEN SUM(i."totalInPaise") OVER (PARTITION BY o.id) > 0
+              THEN i."totalInPaise"::numeric / SUM(i."totalInPaise") OVER (PARTITION BY o.id)
+            ELSE 1.0 / COUNT(*) OVER (PARTITION BY o.id)
+          END AS revenue
+        FROM "Order" o
+        LEFT JOIN "OrderItem" i ON i."orderId" = o.id
+        WHERE o."status" IN ('PAID','PROCESSING','SHIPPED','DELIVERED')
+      ) lines
+      GROUP BY day, "productId"
+    `,
+    prisma.product.findMany({ select: { id: true, slug: true, name: true, active: true } }),
+  ]);
+  // Products on sale are always listed; anything else only in periods when it sold.
+  const products = new Map(catalogue.filter(sellable).map((p) => [p.id, { name: p.name, onSale: true, days: {} }]));
+  const names = new Map(catalogue.map((p) => [p.id, p.name]));
+  for (const r of rows) {
+    if (!products.has(r.productId)) {
+      products.set(r.productId, { name: names.get(r.productId) || r.name || 'Other', onSale: false, days: {} });
+    }
+    products.get(r.productId).days[r.day] = [Number(r.units), Number(r.revenue), Number(r.orders)];
+  }
+  return [...products.values()];
 }
 
 // ---------- Dashboard ----------
@@ -1022,7 +1043,8 @@ exports.couponDelete = async (req, res, next) => {
 // ---------- Sales ----------
 exports.sales = async (req, res, next) => {
   try {
-    res.render('admin/sales', { title: 'Admin · Sales', sales: await salesByPeriod() });
+    const [sales, products] = await Promise.all([salesByPeriod(), salesByProduct()]);
+    res.render('admin/sales', { title: 'Admin · Sales', sales, products });
   } catch (err) {
     next(err);
   }

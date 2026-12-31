@@ -1091,10 +1091,108 @@ form.form-grid--admin { padding-bottom: 28px; }
     color: #fff;
 }
 
-/* ---------- Mobile: tables scroll horizontally ---------- */
+/* ---------- Mobile & tablet ----------
+   Grid children default to min-width:auto, which let one wide table push the
+   whole page off screen. With 0 the page keeps its width and tables scroll. */
+.admin > *,
+.admin__panels > *,
+.adm-hero__row > *,
+.adm-card__head > * { min-width: 0; }
+.adm-table-scroll { max-width: 100%; }
+.admin .kvp { grid-template-columns: auto minmax(0, 1fr); }
+.admin :is(.kvp dd, .adm-hero, .adm-customer-block, .adm-address-block) { overflow-wrap: anywhere; }
+.admin .cart__row > :last-child { flex-shrink: 0; white-space: nowrap; }
+
+@media (max-width: 1200px) {
+    /* Break between words, never letter by letter inside a table column */
+    .admin .data-table :is(th, td, a, span, small, strong, code, div),
+    .admin .tbl :is(th, td, a, span, strong, code, div) { overflow-wrap: break-word; }
+    .admin .data-table th,
+    .admin .data-table a[href^="/admin/orders/"],
+    .admin .tbl code { white-space: nowrap; }
+    .admin .tbl { min-width: 860px; }
+    .admin .tbl :is(th, td) { padding: 10px 12px; text-align: left; vertical-align: top; }
+    .admin .adm-crumbs { flex-wrap: wrap; }
+}
+
+@media (max-width: 980px) {
+    .admin .admin__panels { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 920px) {
     .adm-table-scroll { -webkit-overflow-scrolling: touch; }
     .data-table { min-width: 720px; }
+    .admin__panel .data-table,
+    .adm-card .data-table { min-width: 0; }
+}
+
+@media (max-width: 880px) {
+    .admin { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+
+    /* Menu becomes one row that swipes sideways */
+    .admin__nav {
+        width: auto;
+        flex-flow: row nowrap;
+        align-items: center;
+        gap: 4px;
+        padding: 8px 12px !important;
+        border-right: 0;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .admin__nav::-webkit-scrollbar { display: none; }
+    .admin__nav .adm-nav-brand,
+    .admin__nav .adm-nav-section,
+    .admin__nav hr { display: none; }
+    .admin__nav a { flex: 0 0 auto; height: 44px; margin: 0; white-space: nowrap; }
+    .admin__nav a.active::before { left: 12px; right: 12px; top: auto; bottom: 0; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
+
+    .admin__main { padding: 20px 16px 48px !important; }
+    .admin .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .adm-hero__row { gap: 16px; }
+    .adm-card__head { flex-wrap: wrap; }
+
+    /* Finger-sized controls; 16px text stops iPhones zooming in on focus */
+    .admin .adm-segment { flex-wrap: wrap; max-width: 100%; }
+    .admin .adm-segment a { height: 40px; }
+    .admin :is(.admin__search, .adm-inline-form, .adm-refund-form, .bulk-bar, .quick-stock) :is(input:not([type=checkbox]), select) { font-size: 16px !important; }
+    .admin :is(.admin__search, .adm-inline-form, .adm-refund-form, .bulk-bar, .quick-stock) :is(input:not([type=checkbox]), select, .btn) { height: 44px; min-height: 0; }
+    .admin .quick-stock input { width: 76px; }
+    .admin .adm-badge-button { min-height: 40px; padding: 0 14px !important; }
+    .admin .adm-pagination { flex-wrap: wrap; }
+    .admin .adm-pagination :is(a, span) { min-width: 40px; height: 40px; }
+    .admin .data-table input[type=checkbox] { width: 20px; height: 20px; }
+    .admin .form-grid__inline { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 44px; }
+    .admin .form-grid__inline input[type=checkbox] { flex: 0 0 auto; width: 20px !important; height: 20px !important; }
+    .admin .form-grid > * { min-width: 0; }
+}
+
+@media (max-width: 640px) {
+    .admin .kpi { padding: 14px; }
+    .admin .admin__panel,
+    .admin .adm-card,
+    .admin .admin__section,
+    .admin .form-grid--admin { padding: 16px !important; }
+    .admin .admin__panel .form-grid--admin { padding: 12px !important; }
+
+    .adm-hero__actions { width: 100%; }
+    .admin__search > * { flex: 1 1 100%; min-width: 0; }
+    .admin__search .datelbl { flex: 1 1 calc(50% - 4px); }
+    .admin__search .datelbl input { width: 100%; }
+    .admin__search .btn { flex: 1 1 calc(50% - 4px); }
+
+    .bulk-bar { flex-wrap: wrap; }
+    .bulk-bar > span { flex: 1 1 100%; }
+    .bulk-bar select { flex: 1 1 0; min-width: 0; }
+
+    .admin .adm-refund-form > * { flex: 1 1 100% !important; }
+    .admin .adm-inline-form select { min-width: 0; }
+
+    /* Save bar: just the two buttons, so it hides as little as possible */
+    .admin .adm-save-bar { padding: 10px; bottom: 8px; }
+    .admin .adm-save-bar__hint { display: none; }
+    .admin .adm-save-bar .btn { flex: 1 1 auto; height: 44px; min-height: 0; padding: 0 10px; font-size: 0.78rem; white-space: nowrap; }
 }
 
 /* ---------- Print: only invoice ---------- */

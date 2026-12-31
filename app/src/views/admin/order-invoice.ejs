@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invoice · <%= order.orderNumber %> · Shiōrra</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -236,7 +237,7 @@ body {
     .invoice__top { flex-direction: column; gap: 16px; }
     .invoice__meta { text-align: left; }
     .invoice__meta-row { justify-content: flex-start; }
-    .invoice__addr { grid-template-columns: 1fr; gap: 20px; }
+    .invoice__addr { grid-template-columns: minmax(0, 1fr); gap: 20px; overflow-wrap: anywhere; }
     .invoice__totals { width: 100%; }
 }
 </style>
