@@ -69,7 +69,8 @@ function startOfThisMonth() {
   return d;
 }
 
-// Daily / monthly / yearly sales for the admin Sales page, newest first.
+// Totals for the admin Sales page: today, this week, monthly and yearly (newest
+// first), plus every day's total for the month / week picker in the Weekly tab.
 // Paid orders only. Days are India-time days whatever the server's clock says
 // (createdAt is stored in UTC), so an order at 1 AM IST lands on its own date.
 async function salesByPeriod() {
@@ -83,10 +84,13 @@ async function salesByPeriod() {
     GROUP BY 1
     ORDER BY 1 ASC
   `;
-  // Totals keyed by '2026-12-31', '2026-12' and '2026'.
+  // Weeks run Monday to Sunday and are keyed by their Monday: 'week 2026-12-28'.
+  const mondayOf = (date) => new Date(date.getTime() - ((date.getUTCDay() + 6) % 7) * 24 * 60 * 60 * 1000);
+  const weekKey = (date) => `week ${mondayOf(date).toISOString().slice(0, 10)}`;
+  // Totals keyed by '2026-12-31', 'week 2026-12-28', '2026-12' and '2026'.
   const totals = new Map();
   for (const r of rows) {
-    for (const key of [r.day, r.day.slice(0, 7), r.day.slice(0, 4)]) {
+    for (const key of [r.day, weekKey(new Date(`${r.day}T00:00:00Z`)), r.day.slice(0, 7), r.day.slice(0, 4)]) {
       const t = totals.get(key) || { orders: 0, revenueInPaise: 0 };
       t.orders += Number(r.orders);
       t.revenueInPaise += Number(r.revenue);
@@ -100,13 +104,18 @@ async function salesByPeriod() {
   const d = ist.getUTCDate();
   const firstYear = rows.length ? Number(rows[0].day.slice(0, 4)) : y;
 
-  const build = (count, dateAt, keyLength, format) =>
+  const isoKey = (length) => (date) => date.toISOString().slice(0, length);
+  const label = (date, format) => date.toLocaleDateString('en-IN', { ...format, timeZone: 'UTC' });
+  const todayDate = new Date(Date.UTC(y, m, d));
+  const todayKey = isoKey(10)(todayDate);
+  const none = { orders: 0, revenueInPaise: 0 };
+
+  const build = (count, dateAt, keyOf, labelOf) =>
     Array.from({ length: count }, (_, i) => {
-      const keyAt = (n) => dateAt(n).toISOString().slice(0, keyLength);
-      const now = totals.get(keyAt(i)) || { orders: 0, revenueInPaise: 0 };
-      const prev = totals.get(keyAt(i + 1));
+      const now = totals.get(keyOf(dateAt(i))) || { orders: 0, revenueInPaise: 0 };
+      const prev = totals.get(keyOf(dateAt(i + 1)));
       return {
-        label: dateAt(i).toLocaleDateString('en-IN', { ...format, timeZone: 'UTC' }),
+        label: labelOf(dateAt(i)),
         current: i === 0,
         ...now,
         // No comparison for the period still running, or against zero sales.
@@ -117,9 +126,14 @@ async function salesByPeriod() {
     });
 
   return {
-    daily: build(30, (n) => new Date(Date.UTC(y, m, d - n)), 10, { day: 'numeric', month: 'short', year: 'numeric' }),
-    monthly: build(12, (n) => new Date(Date.UTC(y, m - n, 1)), 7, { month: 'short', year: 'numeric' }),
-    yearly: build(y - firstYear + 1, (n) => new Date(Date.UTC(y - n, 0, 1)), 4, { year: 'numeric' }),
+    today: totals.get(todayKey) || none,
+    thisWeek: totals.get(weekKey(todayDate)) || none,
+    // { '2026-12-31': [orders, revenueInPaise] }, only days that had sales.
+    days: Object.fromEntries(rows.map((r) => [r.day, [Number(r.orders), Number(r.revenue)]])),
+    firstDay: rows.length ? rows[0].day : todayKey,
+    todayKey,
+    monthly: build(12, (n) => new Date(Date.UTC(y, m - n, 1)), isoKey(7), (dt) => label(dt, { month: 'short', year: 'numeric' })),
+    yearly: build(y - firstYear + 1, (n) => new Date(Date.UTC(y - n, 0, 1)), isoKey(4), (dt) => label(dt, { year: 'numeric' })),
   };
 }
 

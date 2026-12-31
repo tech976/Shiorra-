@@ -12,13 +12,13 @@
             <div class="adm-hero__row">
                 <div>
                     <h1>Sales</h1>
-                    <div class="adm-hero__sub">Paid orders and revenue by day, month and year (India time).</div>
+                    <div class="adm-hero__sub">Paid orders and revenue by week, month and year (India time).</div>
                 </div>
             </div>
         </div>
 
-        <div class="kpis kpis--small">
-            <% [['Today', sales.daily[0]], ['This month', sales.monthly[0]], ['This year', sales.yearly[0]]].forEach(function(k, i) { %>
+        <div class="kpis kpis--small" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">
+            <% [['Today', sales.today], ['This week', sales.thisWeek], ['This month', sales.monthly[0]], ['This year', sales.yearly[0]]].forEach(function(k, i) { %>
                 <div class="kpi <%= i === 0 ? 'kpi--accent' : '' %>">
                     <span class="kpi__label"><%= k[0] %></span>
                     <span class="kpi__num"><%= formatINR(k[1].revenueInPaise) %></span>
@@ -29,15 +29,31 @@
 
         <!-- ============== SALES BY PERIOD ============== -->
         <section class="admin__panel" id="salesCard" style="margin-bottom:24px;max-width:calc(100vw - 40px)">
-            <div class="adm-card__head">
+            <div class="adm-card__head" style="flex-wrap:wrap;gap:10px">
                 <h3>Sales by period</h3>
-                <div class="adm-segment" aria-label="Sales period">
-                    <a href="#salesCard" data-sales-tab="daily">Daily</a>
+                <div class="adm-segment" aria-label="Sales period" style="flex-shrink:0">
+                    <a href="#salesCard" data-sales-tab="weekly">Weekly</a>
                     <a href="#salesCard" data-sales-tab="monthly" class="is-active" aria-current="true">Monthly</a>
                     <a href="#salesCard" data-sales-tab="yearly">Yearly</a>
                 </div>
             </div>
-            <% [['daily', 'Day'], ['monthly', 'Month'], ['yearly', 'Year']].forEach(function(view) { %>
+            <%# Weekly: pick a month, then a week in it. Weeks run Monday to Sunday but
+                stop at the month's edges, so a month's weeks add up to its total. %>
+            <div data-sales-view="weekly" hidden>
+                <div class="adm-inline-form" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px">
+                    <select id="salesMonth" aria-label="Month" style="flex:0 1 220px"></select>
+                    <span id="salesMonthTotal" style="font-size:0.9rem;color:var(--adm-ink-2)"></span>
+                </div>
+                <div class="adm-segment" id="salesWeeks" aria-label="Week" style="flex-wrap:wrap;margin-bottom:16px"></div>
+                <p id="salesWeekTotal" style="margin:0 0 10px;font-size:0.95rem;font-weight:600;color:var(--adm-ink)"></p>
+                <div class="adm-table-scroll">
+                <table class="data-table data-table--cozy" style="min-width:0">
+                    <thead><tr><th id="salesRowHead">Day</th><th class="adm-num">Paid orders</th><th class="adm-num">Revenue</th></tr></thead>
+                    <tbody id="salesRows"></tbody>
+                </table>
+                </div>
+            </div>
+            <% [['monthly', 'Month'], ['yearly', 'Year']].forEach(function(view) { %>
                 <div class="adm-table-scroll" data-sales-view="<%= view[0] %>" <%= view[0] === 'monthly' ? '' : 'hidden' %>>
                 <table class="data-table data-table--cozy" style="min-width:420px">
                     <thead><tr><th><%= view[1] %></th><th class="adm-num">Paid orders</th><th class="adm-num">Revenue</th><th class="adm-num">vs previous</th></tr></thead>
@@ -70,6 +86,99 @@
                 });
                 card.querySelectorAll('[data-sales-view]').forEach((v) => { v.hidden = v.dataset.salesView !== tab.dataset.salesTab; });
             }));
+
+            // ---- Weekly: month and week picker ----
+            const DAYS = <%- JSON.stringify(sales.days) %>;
+            const FIRST_YEAR = <%= Number(sales.firstDay.slice(0, 4)) %>;
+            const TODAY = '<%= sales.todayKey %>';
+            const $ = (id) => document.getElementById(id);
+            const pad = (n) => String(n).padStart(2, '0');
+            const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+            const fmt = (key, options) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-IN', { ...options, timeZone: 'UTC' });
+            const sum = (keys) => keys.reduce((t, k) => {
+                const [orders, revenue] = DAYS[k] || [0, 0];
+                return { orders: t.orders + orders, revenue: t.revenue + revenue };
+            }, { orders: 0, revenue: 0 });
+            const totalText = (t) => inr.format(t.revenue / 100) + ' · ' + t.orders + (t.orders === 1 ? ' order' : ' orders');
+
+            // The month's days, split into weeks at each Monday.
+            function weeksOf(month) {
+                const [y, m] = month.split('-').map(Number);
+                const length = new Date(Date.UTC(y, m, 0)).getUTCDate();
+                const weeks = [];
+                for (let d = 1; d <= length; d++) {
+                    if (d === 1 || new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 1) weeks.push([]);
+                    weeks[weeks.length - 1].push(month + '-' + pad(d));
+                }
+                return weeks;
+            }
+            const rangeText = (w) => {
+                const last = w[w.length - 1];
+                return (w.length === 1 ? '' : fmt(w[0], { day: 'numeric', month: 'short' }) + ' – ')
+                    + fmt(last, { day: 'numeric', month: 'short', year: 'numeric' })
+                    + (w[0] > TODAY ? ' (upcoming)' : last >= TODAY ? ' (so far)' : '');
+            };
+
+            // week: index into weeksOf(month), or -1 for all weeks.
+            function showWeek(month, week) {
+                const weeks = weeksOf(month);
+                $('salesMonthTotal').textContent = 'Month total: ' + totalText(sum(weeks.flat()));
+
+                $('salesWeeks').replaceChildren(...[-1, ...weeks.keys()].map((i) => {
+                    const a = document.createElement('a');
+                    a.href = '#salesCard';
+                    a.textContent = i < 0 ? 'All' : 'Week ' + (i + 1);
+                    if (i >= 0) a.title = rangeText(weeks[i]);
+                    if (i === week) { a.className = 'is-active'; a.setAttribute('aria-current', 'true'); }
+                    a.addEventListener('click', (e) => { e.preventDefault(); showWeek(month, i); });
+                    return a;
+                }));
+
+                const picked = weeks[week];
+                $('salesWeekTotal').hidden = !picked;
+                if (picked) $('salesWeekTotal').textContent = 'Week ' + (week + 1) + ' · ' + rangeText(picked) + ': ' + totalText(sum(picked));
+                $('salesRowHead').textContent = picked ? 'Day' : 'Week';
+                // [name, detail, days]
+                const rows = picked
+                    ? picked.map((k) => [fmt(k, { weekday: 'short', day: 'numeric', month: 'short' }), '', [k]])
+                    : weeks.map((w, i) => ['Week ' + (i + 1), rangeText(w), w]);
+                $('salesRows').replaceChildren(...rows.map(([name, detail, days]) => {
+                    const t = sum(days);
+                    const upcoming = days[0] > TODAY;
+                    const tr = document.createElement('tr');
+                    const strong = document.createElement('strong');
+                    strong.textContent = name;
+                    strong.style.whiteSpace = 'nowrap';
+                    const small = document.createElement('small');
+                    small.textContent = detail;
+                    small.style.display = 'inline-block';
+                    tr.insertCell().append(strong, ' ', small);
+                    (upcoming ? ['–', '–'] : [t.orders, inr.format(t.revenue / 100)]).forEach((v) => {
+                        const td = tr.insertCell();
+                        td.className = 'adm-num';
+                        td.textContent = v;
+                    });
+                    return tr;
+                }));
+            }
+
+            // Every month, January to December, for each year from the first paid
+            // order to now. A new year adds itself on 1 January.
+            const thisMonth = TODAY.slice(0, 7);
+            for (let y = Number(TODAY.slice(0, 4)); y >= FIRST_YEAR; y--) {
+                const group = document.createElement('optgroup');
+                group.label = y;
+                for (let m = 1; m <= 12; m++) {
+                    const key = y + '-' + pad(m);
+                    group.append(new Option(fmt(key + '-01', { month: 'long', year: 'numeric' }), key));
+                }
+                $('salesMonth').add(group);
+            }
+            // This month opens on the current week, other months on all their weeks.
+            const openMonth = (month) => showWeek(month, weeksOf(month).findIndex((w) => w.includes(TODAY)));
+            $('salesMonth').addEventListener('change', (e) => openMonth(e.target.value));
+            $('salesMonth').value = thisMonth;
+            openMonth(thisMonth);
         })();
         </script>
     </div>
