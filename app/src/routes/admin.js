@@ -75,6 +75,9 @@ router.get('/coupons/:id/edit', ctrl.couponEdit);
 router.post('/coupons/:id', ctrl.couponUpdate);
 router.delete('/coupons/:id', ctrl.couponDelete);
 
+// Sales
+router.get('/sales', ctrl.sales);
+
 // Reports
 router.get('/reports', ctrl.reports);
 router.get('/reports.csv', ctrl.reportsCsv);

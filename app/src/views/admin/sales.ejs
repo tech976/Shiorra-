@@ -1,0 +1,76 @@
+<%- include('./_styles') %>
+<div class="admin">
+    <%- include('./_nav') %>
+    <div class="admin__main">
+
+        <div class="adm-hero">
+            <div class="adm-crumbs">
+                <a href="/admin">Admin</a>
+                <span class="sep">/</span>
+                <strong>Sales</strong>
+            </div>
+            <div class="adm-hero__row">
+                <div>
+                    <h1>Sales</h1>
+                    <div class="adm-hero__sub">Paid orders and revenue by day, month and year (India time).</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="kpis kpis--small">
+            <% [['Today', sales.daily[0]], ['This month', sales.monthly[0]], ['This year', sales.yearly[0]]].forEach(function(k, i) { %>
+                <div class="kpi <%= i === 0 ? 'kpi--accent' : '' %>">
+                    <span class="kpi__label"><%= k[0] %></span>
+                    <span class="kpi__num"><%= formatINR(k[1].revenueInPaise) %></span>
+                    <span class="kpi__delta is-muted"><%= k[1].orders %> paid order<%= k[1].orders === 1 ? '' : 's' %></span>
+                </div>
+            <% }); %>
+        </div>
+
+        <!-- ============== SALES BY PERIOD ============== -->
+        <section class="admin__panel" id="salesCard" style="margin-bottom:24px;max-width:calc(100vw - 40px)">
+            <div class="adm-card__head">
+                <h3>Sales by period</h3>
+                <div class="adm-segment" aria-label="Sales period">
+                    <a href="#salesCard" data-sales-tab="daily">Daily</a>
+                    <a href="#salesCard" data-sales-tab="monthly" class="is-active" aria-current="true">Monthly</a>
+                    <a href="#salesCard" data-sales-tab="yearly">Yearly</a>
+                </div>
+            </div>
+            <% [['daily', 'Day'], ['monthly', 'Month'], ['yearly', 'Year']].forEach(function(view) { %>
+                <div class="adm-table-scroll" data-sales-view="<%= view[0] %>" <%= view[0] === 'monthly' ? '' : 'hidden' %>>
+                <table class="data-table data-table--cozy" style="min-width:420px">
+                    <thead><tr><th><%= view[1] %></th><th class="adm-num">Paid orders</th><th class="adm-num">Revenue</th><th class="adm-num">vs previous</th></tr></thead>
+                    <tbody>
+                    <% sales[view[0]].forEach(function(r) { %>
+                        <tr>
+                            <td><strong><%= r.label %></strong><% if (r.current) { %> <small>(so far)</small><% } %></td>
+                            <td class="adm-num"><%= r.orders %></td>
+                            <td class="adm-num adm-money"><%= formatINR(r.revenueInPaise) %></td>
+                            <td class="adm-num">
+                                <% if (r.deltaPct === null) { %>–<% } else { %><span style="display:inline-flex" class="kpi__delta <%= r.deltaPct > 0 ? 'is-up' : r.deltaPct < 0 ? 'is-down' : 'is-muted' %>"><%= r.deltaPct > 0 ? '▲ ' : r.deltaPct < 0 ? '▼ ' : '' %><%= Math.abs(r.deltaPct) %>%</span><% } %>
+                            </td>
+                        </tr>
+                    <% }); %>
+                    </tbody>
+                </table>
+                </div>
+            <% }); %>
+        </section>
+        <script>
+        (function() {
+            const card = document.getElementById('salesCard');
+            const tabs = card.querySelectorAll('[data-sales-tab]');
+            tabs.forEach((tab) => tab.addEventListener('click', (e) => {
+                e.preventDefault();
+                tabs.forEach((t) => {
+                    t.classList.toggle('is-active', t === tab);
+                    if (t === tab) t.setAttribute('aria-current', 'true');
+                    else t.removeAttribute('aria-current');
+                });
+                card.querySelectorAll('[data-sales-view]').forEach((v) => { v.hidden = v.dataset.salesView !== tab.dataset.salesTab; });
+            }));
+        })();
+        </script>
+    </div>
+</div>

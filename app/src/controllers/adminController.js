@@ -69,6 +69,60 @@ function startOfThisMonth() {
   return d;
 }
 
+// Daily / monthly / yearly sales for the admin Sales page, newest first.
+// Paid orders only. Days are India-time days whatever the server's clock says
+// (createdAt is stored in UTC), so an order at 1 AM IST lands on its own date.
+async function salesByPeriod() {
+  const rows = await prisma.$queryRaw`
+    SELECT
+      TO_CHAR("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS day,
+      COUNT(*)::int AS orders,
+      SUM("totalInPaise")::bigint AS revenue
+    FROM "Order"
+    WHERE "status" IN ('PAID','PROCESSING','SHIPPED','DELIVERED')
+    GROUP BY 1
+    ORDER BY 1 ASC
+  `;
+  // Totals keyed by '2026-12-31', '2026-12' and '2026'.
+  const totals = new Map();
+  for (const r of rows) {
+    for (const key of [r.day, r.day.slice(0, 7), r.day.slice(0, 4)]) {
+      const t = totals.get(key) || { orders: 0, revenueInPaise: 0 };
+      t.orders += Number(r.orders);
+      t.revenueInPaise += Number(r.revenue);
+      totals.set(key, t);
+    }
+  }
+
+  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000); // read with getUTC*
+  const y = ist.getUTCFullYear();
+  const m = ist.getUTCMonth();
+  const d = ist.getUTCDate();
+  const firstYear = rows.length ? Number(rows[0].day.slice(0, 4)) : y;
+
+  const build = (count, dateAt, keyLength, format) =>
+    Array.from({ length: count }, (_, i) => {
+      const keyAt = (n) => dateAt(n).toISOString().slice(0, keyLength);
+      const now = totals.get(keyAt(i)) || { orders: 0, revenueInPaise: 0 };
+      const prev = totals.get(keyAt(i + 1));
+      return {
+        label: dateAt(i).toLocaleDateString('en-IN', { ...format, timeZone: 'UTC' }),
+        current: i === 0,
+        ...now,
+        // No comparison for the period still running, or against zero sales.
+        deltaPct: i > 0 && prev && prev.revenueInPaise > 0
+          ? Math.round(((now.revenueInPaise - prev.revenueInPaise) / prev.revenueInPaise) * 100)
+          : null,
+      };
+    });
+
+  return {
+    daily: build(30, (n) => new Date(Date.UTC(y, m, d - n)), 10, { day: 'numeric', month: 'short', year: 'numeric' }),
+    monthly: build(12, (n) => new Date(Date.UTC(y, m - n, 1)), 7, { month: 'short', year: 'numeric' }),
+    yearly: build(y - firstYear + 1, (n) => new Date(Date.UTC(y - n, 0, 1)), 4, { year: 'numeric' }),
+  };
+}
+
 // ---------- Dashboard ----------
 exports.dashboard = async (req, res, next) => {
   try {
@@ -946,6 +1000,15 @@ exports.couponDelete = async (req, res, next) => {
     await prisma.coupon.delete({ where: { id: req.params.id } });
     req.flash('success', 'Coupon removed.');
     res.redirect('/admin/coupons');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ---------- Sales ----------
+exports.sales = async (req, res, next) => {
+  try {
+    res.render('admin/sales', { title: 'Admin · Sales', sales: await salesByPeriod() });
   } catch (err) {
     next(err);
   }
