@@ -957,12 +957,13 @@
             <%
               var _base = product.priceInPaise || 59900;
               var _mrp = (product.mrpInPaise && product.mrpInPaise > _base) ? product.mrpInPaise : Math.round(_base * 1.2);
-              // Pack total prices in paise — MUST match BUNDLE_PRICES in cartController
-              // ('advanced-ginger': { 2: 104900, 3: 146900 }).
+              // Plan totals come from config/bundles.js via the controller's
+              // bundlePrice(), the same table the cart and checkout charge from.
+              var _plan = (typeof bundlePrice === 'function') ? bundlePrice : function (q) { return _base * q; };
               var _packs = [
-                { qty: 1, days: 30, price: _base },
-                { qty: 2, days: 60, price: 104900, rec: true },
-                { qty: 3, days: 90, price: 146900 },
+                { qty: 1, days: 30, price: _plan(1) },
+                { qty: 2, days: 60, price: _plan(2), rec: true },
+                { qty: 3, days: 90, price: _plan(3) },
               ];
               var _inr = function (p) { return '₹' + (p / 100).toLocaleString('en-IN'); };
               var _off = function (pk) { return Math.round((1 - pk.price / (_mrp * pk.qty)) * 100); };

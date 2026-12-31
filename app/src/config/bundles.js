@@ -1,7 +1,10 @@
 // Multi-pack ("plan") prices — the ONE place they live.
 //
-// Keyed by product slug → { packs: TOTAL price in paise for that many packs }.
-// One pack is always the product's own priceInPaise. These totals are read by:
+// Keyed by product slug → { base, packs: { packs: TOTAL price in paise } }.
+// `base` is the single-pack price those totals were set against. One pack is
+// always the product's own priceInPaise, and when that is changed in the admin
+// the totals move with it, keeping the same % saving (see tierTotal). At
+// `base` they are exactly the figures listed. The results are read by:
 //   - the cart / standard checkout / COD   (cartController.summarise)
 //   - Razorpay Magic Checkout               (checkoutController.createMagicOrder)
 //   - the product pages' plan cards         (storefrontController → bundlePrice)
@@ -12,10 +15,19 @@
 //   Joint Max   60d ₹2,565  90d ₹3,645   (₹1,350 a pack)
 //   EnergyOne+  60d ₹2,280  90d ₹3,240   (₹1,200 a pack)
 const BUNDLE_PRICES = {
-  'advanced-iron':      { 2: 266000, 3: 378000 },
-  'joint-max':          { 2: 256500, 3: 364500 },
-  'advanced-energyone': { 2: 228000, 3: 324000 },
+  'advanced-iron':      { base: 141000, packs: { 2: 266000, 3: 378000 } },
+  'joint-max':          { base: 135000, packs: { 2: 256500, 3: 364500 } },
+  'advanced-energyone': { base: 120000, packs: { 2: 228000, 3: 324000 } },
 };
+
+// Plan total for `size` packs at the current unit price. Rounded to whole
+// rupees that also divide evenly by `size` in paise, so Magic Checkout's
+// per-pack price adds up to exactly what the plan card shows.
+function tierTotal(bundle, size, unit) {
+  const step = 100 % size === 0 ? 100 : 100 * size;
+  const total = bundle.packs[size] * (unit / bundle.base);
+  return Math.round(total / step) * step || unit * size;
+}
 
 // Cheapest total for `qty` packs of `product`, combining single packs with the
 // plan tiers. 2 → the 60-day price, 3 → the 90-day price, 4 → 90-day + one
@@ -25,14 +37,14 @@ const BUNDLE_PRICES = {
 function lineTotal(product, qty) {
   const unit = product.priceInPaise;
   const q = Math.max(0, Math.floor(qty));
-  const tiers = BUNDLE_PRICES[product.slug];
-  if (!tiers || q < 2) return unit * q;
+  const bundle = BUNDLE_PRICES[product.slug];
+  if (!bundle || q < 2) return unit * q;
+  const tiers = Object.keys(bundle.packs).map((k) => [Number(k), tierTotal(bundle, Number(k), unit)]);
   const best = [0];
   for (let n = 1; n <= q; n++) {
     let b = best[n - 1] + unit;
-    for (const k of Object.keys(tiers)) {
-      const size = Number(k);
-      if (size <= n) b = Math.min(b, best[n - size] + tiers[k]);
+    for (const [size, total] of tiers) {
+      if (size <= n) b = Math.min(b, best[n - size] + total);
     }
     best[n] = b;
   }

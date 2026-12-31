@@ -86,8 +86,11 @@
                                     form. HTML forbids that: the browser drops the inner opening
                                     tag but its closing tag ends the OUTER form, which left
                                     "Save changes" outside the form and silently doing nothing.
-                                    formaction posts the same request without nesting anything. %>
-                                <button type="submit" class="btn btn--sm btn--danger"
+                                    These buttons belong to #imageDeleteForm (below the product
+                                    form) via the form attribute. They must not be submit buttons
+                                    of the product form: pressing Enter in a field fires the
+                                    FIRST one, which was "Delete" instead of "Save changes". %>
+                                <button type="submit" form="imageDeleteForm" class="btn btn--sm btn--danger"
                                         formaction="/admin/products/<%= product.id %>/images/<%= img.id %>?_method=DELETE"
                                         formmethod="post"
                                         formnovalidate
@@ -104,5 +107,6 @@
                 <button class="btn btn--sm adm-btn-accent" type="submit"><%= product ? 'Save changes' : 'Create product' %></button>
             </div>
         </form>
+        <form id="imageDeleteForm" method="post"></form>
     </div>
 </div>

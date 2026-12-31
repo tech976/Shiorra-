@@ -97,8 +97,18 @@ exports.about = (req, res) =>
 exports.faq = (req, res) =>
   res.render('pages/faq', { title: 'FAQ · Shiōrra', layout: false });
 
-exports.reviews = (req, res) =>
-  res.render('pages/reviews', { title: 'Reviews · Shiōrra', layout: false });
+exports.reviews = async (req, res, next) => {
+  try {
+    const bySlug = await loadShowcaseProducts();
+    res.render('pages/reviews', {
+      title: 'Reviews · Shiōrra',
+      ironProduct: bySlug['advanced-iron'] || null,
+      layout: false,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
 
 exports.contact = (req, res) =>
   res.render('pages/contact', { title: 'Contact · Shiōrra' });

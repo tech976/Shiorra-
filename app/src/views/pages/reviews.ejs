@@ -264,7 +264,7 @@
                     <p>Start your daily Advanced Iron+ today — and become the next mom we hear from.</p>
                 </div>
                 <div class="cta-band__cta">
-                    <a href="/product/advanced-iron" class="btn">Shop Advanced Iron+ — ₹ 749</a>
+                    <a href="/product/advanced-iron" class="btn">Shop Advanced Iron+<% if (ironProduct) { %> — <%= formatINR(ironProduct.priceInPaise) %><% } %></a>
                 </div>
             </div>
         </div>
